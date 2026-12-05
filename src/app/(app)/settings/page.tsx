@@ -44,7 +44,7 @@ async function Settings({ searchParams }: Pick<PageProps<"/settings">, "searchPa
       <SettingsTabs
         tab={param(sp, "tab") ?? "companies"}
         me={user.id}
-        companies={companies.map((c) => ({ id: c.id, name: c.name, shortName: c.shortName, signature: c.signature, reminderTemplate: c.reminderTemplate, hasLogo: !!c.logoKey, logoVersion: c.logoKey ?? "" }))}
+        companies={companies.map((c) => ({ id: c.id, name: c.name, shortName: c.shortName, signature: c.signature, hasLogo: !!c.logoKey, logoVersion: c.logoKey ?? "" }))}
         whatsapp={{
           phoneNumberId: wa.phoneNumberId,
           wabaId: wa.wabaId,
@@ -67,7 +67,7 @@ async function Settings({ searchParams }: Pick<PageProps<"/settings">, "searchPa
           return { id: t.id, name: t.name, language: t.language, category: t.category, status: t.status, vars: info.vars.length, header: info.headerFormat, unsupported: info.unsupported, syncedAt: t.syncedAt };
         })}
         users={users}
-        imports={{ dealerMode: imports.dealerMode, outstandingMode: imports.outstandingMode, sheets: Object.entries(imports.sheets).map(([key, v]) => ({ key, mapping: v.mapping, companyId: v.companyId ?? null })) }}
+        imports={{ dealerMode: imports.dealerMode, sheets: Object.entries(imports.sheets).filter(([key]) => key.startsWith("dealers:")).map(([key, v]) => ({ key, mapping: v.mapping, companyId: v.companyId ?? null })) }}
       />
     </>
   );

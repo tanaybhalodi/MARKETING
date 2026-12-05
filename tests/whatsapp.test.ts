@@ -70,8 +70,8 @@ describe("webhooks", () => {
 });
 
 describe("templates", () => {
-  const reminder = [
-    { type: "BODY", text: "Dear {{1}}, your outstanding with {{2}} is ₹{{3}}. Bills: {{4}}" },
+  const offer = [
+    { type: "BODY", text: "Dear {{1}}, new stock from {{2}} in {{3}}. Details: {{4}}" },
     { type: "FOOTER", text: "Reply STOP to opt out" },
   ];
   const priceList = [
@@ -80,7 +80,7 @@ describe("templates", () => {
   ];
 
   it("reads variables and header type", () => {
-    expect(templateInfo(reminder)).toMatchObject({ headerFormat: "NONE", vars: ["1", "2", "3", "4"], named: false, unsupported: null });
+    expect(templateInfo(offer)).toMatchObject({ headerFormat: "NONE", vars: ["1", "2", "3", "4"], named: false, unsupported: null });
     expect(templateInfo(priceList)).toMatchObject({ headerFormat: "DOCUMENT", vars: ["dealer_name"], named: true });
     expect(templateInfo([{ type: "BUTTONS", buttons: [{ type: "URL", url: "https://x.in/{{1}}" }] }]).unsupported).toMatch(/buttons/);
   });
@@ -91,13 +91,13 @@ describe("templates", () => {
   });
 
   it("builds positional and named parameters with the header file", () => {
-    const params = resolveParams([{ source: "dealer_name" }, { source: "company_name" }, { source: "amount" }, { source: "custom", text: "see below" }], {
+    const params = resolveParams([{ source: "dealer_name" }, { source: "company_name" }, { source: "city" }, { source: "custom", text: "see below" }], {
       dealer_name: "SHUBHAM ENTERPRISE",
       company_name: "Ahmedabad Home Appliances",
-      amount: "3,92,060",
+      city: "Ahmedabad",
     });
-    const info = templateInfo(reminder);
-    expect(renderTemplateBody(info, params)).toBe("Dear SHUBHAM ENTERPRISE, your outstanding with Ahmedabad Home Appliances is ₹3,92,060. Bills: see below");
+    const info = templateInfo(offer);
+    expect(renderTemplateBody(info, params)).toBe("Dear SHUBHAM ENTERPRISE, new stock from Ahmedabad Home Appliances in Ahmedabad. Details: see below");
     expect(templateComponents(info, params)).toEqual([{ type: "body", parameters: params.map((text) => ({ type: "text", text })) }]);
     expect(templateComponents(templateInfo(priceList), ["Mohan Watch"], { id: "m1", fileName: "LED.pdf" })).toEqual([
       { type: "header", parameters: [{ type: "document", document: { id: "m1", filename: "LED.pdf" } }] },

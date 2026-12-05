@@ -6,12 +6,12 @@ import { companiesAndCategories, locationOptions } from "@/lib/dealer-query";
 import { getCompanyFilter, getWhatsAppConfig } from "@/lib/settings";
 import { CampaignBuilder } from "./campaign-builder";
 
-export const metadata = { title: "WhatsApp Marketing" };
+export const metadata = { title: "Send Messages" };
 
 export default function MarketingPage() {
   return (
     <>
-      <PageHeader title="WhatsApp Marketing" description="Pick dealers by company, category, type and location, then send a message with price lists or product images." />
+      <PageHeader title="Send WhatsApp messages" description="Pick dealers by company, category, type and location, then send a message with price lists or product images." />
       <Suspense fallback={<PageSkeleton title="" rows={4} />}>
         <Builder />
       </Suspense>

@@ -5,7 +5,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
-  description: "Dealer outstanding, payment reminders and WhatsApp marketing.",
+  description: "Dealer database and bulk WhatsApp messaging.",
 };
 
 export const viewport: Viewport = { themeColor: "#ffffff" };

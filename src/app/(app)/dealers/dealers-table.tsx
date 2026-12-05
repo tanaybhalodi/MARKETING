@@ -272,7 +272,7 @@ function RowMenu({ dealer, onEdit }: { dealer: DealerRow; onEdit: () => void }) 
         open={confirming}
         onOpenChange={setConfirming}
         title={`Delete ${dealer.name}?`}
-        description="This removes the dealer, their outstanding balances and their company and category links. Past campaign history keeps the name and number."
+        description="This removes the dealer and their company and category links. Past campaign history keeps the name and number."
         confirmLabel="Delete dealer"
         destructive
         onConfirm={() =>

@@ -1,30 +1,27 @@
-import { FileSpreadsheet, Megaphone, Upload, Wallet } from "lucide-react";
+import { Megaphone, Upload } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { PageHeader, StatCard } from "@/components/page";
-import { CampaignStatus, METHOD_LABEL, RecipientStatus } from "@/components/status";
+import { CampaignStatus, METHOD_LABEL } from "@/components/status";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, EmptyState, Skeleton } from "@/components/ui/misc";
+import { Card, CardHeader, EmptyState, Notice, Skeleton } from "@/components/ui/misc";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { requireUser } from "@/lib/auth";
-import { formatDate, formatDateTime } from "@/lib/dates";
+import { formatDate } from "@/lib/dates";
 import { db } from "@/lib/db";
-import { formatINR } from "@/lib/money";
-import { getCompanyFilter } from "@/lib/settings";
+import { getCompanyFilter, getWhatsAppConfig } from "@/lib/settings";
 
 export const metadata = { title: "Dashboard" };
 
 const QUICK_ACTIONS = [
+  { href: "/marketing", label: "Send WhatsApp messages", icon: Megaphone },
   { href: "/dealers/import", label: "Import dealers", icon: Upload },
-  { href: "/reminders/import", label: "Import outstanding", icon: FileSpreadsheet },
-  { href: "/marketing", label: "Create marketing campaign", icon: Megaphone },
-  { href: "/reminders", label: "Send payment reminder", icon: Wallet },
 ];
 
 export default function DashboardPage() {
   return (
     <>
-      <PageHeader title="Dashboard" description="Outstanding payments and WhatsApp activity at a glance." />
+      <PageHeader title="Dashboard" description="Your dealers and WhatsApp campaigns at a glance." />
       <div className="mb-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         {QUICK_ACTIONS.map(({ href, label, icon: Icon }) => (
           <Button key={href} variant="outline" asChild className="h-auto min-h-9 justify-start whitespace-normal py-2 text-left">
@@ -47,28 +44,21 @@ async function Dashboard() {
   const byCompany = companyId ? { companyId } : {};
   const dealerScope = companyId ? { companies: { some: { companyId } } } : {};
 
-  const [companies, existing, market, outstanding, campaignCount, perCompany, lastImports, reminders, campaigns] = await Promise.all([
-    db.company.findMany({ orderBy: { sortOrder: "asc" } }),
+  const [existing, market, optedIn, sent30, campaigns, wa] = await Promise.all([
     db.dealer.count({ where: { customerType: "EXISTING", ...dealerScope } }),
     db.dealer.count({ where: { customerType: "MARKET", ...dealerScope } }),
-    db.outstandingBalance.aggregate({ where: { amount: { gt: 0 }, ...byCompany }, _sum: { amount: true } }),
-    db.campaign.count({ where: { kind: "MARKETING", ...byCompany } }),
-    db.outstandingBalance.groupBy({ by: ["companyId"], where: { amount: { gt: 0 } }, _sum: { amount: true }, _count: true }),
-    db.importHistory.groupBy({ by: ["companyId"], where: { kind: "OUTSTANDING" }, _max: { createdAt: true } }),
-    db.campaignRecipient.findMany({
-      where: { campaign: { kind: "REMINDER" }, ...byCompany },
-      orderBy: { updatedAt: "desc" },
-      take: 8,
-      include: { campaign: { select: { id: true, method: true } } },
+    db.dealer.count({ where: { whatsappOptIn: true, optedOut: false, ...dealerScope } }),
+    db.campaignRecipient.count({
+      where: { status: { in: ["SENT", "DELIVERED", "READ", "COMPLETED"] }, updatedAt: { gte: new Date(Date.now() - 30 * 86_400_000) }, campaign: { kind: "MARKETING", ...byCompany } },
     }),
     db.campaign.findMany({
       where: { kind: "MARKETING", ...byCompany },
       orderBy: { createdAt: "desc" },
-      take: 5,
+      take: 8,
       include: { company: { select: { shortName: true } }, _count: { select: { recipients: true } } },
     }),
+    getWhatsAppConfig(),
   ]);
-  const shortName = (id: string | null) => companies.find((c) => c.id === id)?.shortName ?? "—";
 
   return (
     <div className="grid gap-6">
@@ -77,7 +67,7 @@ async function Dashboard() {
           <EmptyState
             icon={Upload}
             title="Start by importing your dealer database"
-            description="Import the dealer and market dealer sheets first, then the ledger outstanding sheet. After that you can send payment reminders and marketing messages."
+            description="Import your dealer and market dealer sheets first. Then pick dealers by company, category and city and send them WhatsApp messages."
             action={
               <Button asChild>
                 <Link href="/dealers/import">Import dealers</Link>
@@ -87,79 +77,26 @@ async function Dashboard() {
         </Card>
       )}
 
+      {!wa.ready && (
+        <Notice tone="amber">
+          Automatic sending is not connected yet, so campaigns use manual WhatsApp (one tap per dealer).{" "}
+          <Link href="/settings?tab=whatsapp" className="font-medium underline">
+            Connect the WhatsApp API
+          </Link>{" "}
+          to send to everyone with one click.
+        </Notice>
+      )}
+
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Existing dealers" value={existing.toLocaleString("en-IN")} />
         <StatCard label="Market dealers" value={market.toLocaleString("en-IN")} />
-        <StatCard label="Total outstanding" value={formatINR(Number(outstanding._sum.amount ?? 0))} />
-        <StatCard label="Marketing campaigns" value={campaignCount.toLocaleString("en-IN")} />
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-5">
-        <Card className="lg:col-span-3">
-          <CardHeader
-            title="Company-wise outstanding"
-            action={
-              <Button variant="ghost" size="xs" asChild>
-                <Link href="/reminders">Open reminders</Link>
-              </Button>
-            }
-          />
-          <Table>
-            <THead>
-              <tr>
-                <TH>Company</TH>
-                <TH className="text-right">Outstanding</TH>
-                <TH className="text-right">Dealers</TH>
-                <TH className="hidden sm:table-cell">Last import</TH>
-              </tr>
-            </THead>
-            <TBody>
-              {companies.map((c) => {
-                const row = perCompany.find((p) => p.companyId === c.id);
-                const imported = lastImports.find((i) => i.companyId === c.id)?._max.createdAt;
-                return (
-                  <TR key={c.id}>
-                    <TD className="font-medium">{c.name}</TD>
-                    <TD className="tabular text-right">{formatINR(Number(row?._sum.amount ?? 0))}</TD>
-                    <TD className="tabular text-right">{row?._count ?? 0}</TD>
-                    <TD className="hidden text-zinc-500 sm:table-cell">{imported ? formatDate(imported) : "Never"}</TD>
-                  </TR>
-                );
-              })}
-            </TBody>
-          </Table>
-        </Card>
-
-        <Card className="lg:col-span-2">
-          <CardHeader title="Recent payment reminders" />
-          {reminders.length === 0 ? (
-            <EmptyState title="No reminders sent yet" description="Reminders you send from Payment Reminders show up here." className="py-10" />
-          ) : (
-            <ul className="divide-y divide-zinc-100">
-              {reminders.map((r) => (
-                <li key={r.id}>
-                  <Link href={`/campaigns/${r.campaign.id}`} className="flex items-center gap-3 px-4 py-2.5 hover:bg-zinc-50">
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{r.name}</p>
-                      <p className="truncate text-xs text-zinc-500">
-                        {shortName(r.companyId)} · {r.amount ? formatINR(Number(r.amount)) : ""} · {METHOD_LABEL[r.campaign.method]}
-                      </p>
-                    </div>
-                    <div className="grid justify-items-end gap-0.5">
-                      <RecipientStatus status={r.status} />
-                      <span className="text-[11px] text-zinc-400">{formatDateTime(r.updatedAt)}</span>
-                    </div>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
+        <StatCard label="Opted in for automatic sending" value={optedIn.toLocaleString("en-IN")} />
+        <StatCard label="Messages sent (30 days)" value={sent30.toLocaleString("en-IN")} />
       </div>
 
       <Card>
         <CardHeader
-          title="Recent marketing campaigns"
+          title="Recent campaigns"
           action={
             <Button variant="ghost" size="xs" asChild>
               <Link href="/campaigns">All campaigns</Link>
@@ -213,10 +150,7 @@ function DashboardSkeleton() {
           <Skeleton key={i} className="h-[74px] rounded-xl" />
         ))}
       </div>
-      <div className="grid gap-6 lg:grid-cols-5">
-        <Skeleton className="h-56 rounded-xl lg:col-span-3" />
-        <Skeleton className="h-56 rounded-xl lg:col-span-2" />
-      </div>
+      <Skeleton className="h-56 rounded-xl" />
     </div>
   );
 }

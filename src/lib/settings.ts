@@ -84,11 +84,10 @@ export type SheetPrefs = {
 
 export type ImportSettings = {
   dealerMode: "fill" | "overwrite" | "skip";
-  outstandingMode: "full" | "partial";
   sheets: Record<string, SheetPrefs>; // "dealers:ELECTRIC" -> what was chosen last time
 };
 
-export const IMPORT_DEFAULTS: ImportSettings = { dealerMode: "fill", outstandingMode: "full", sheets: {} };
+export const IMPORT_DEFAULTS: ImportSettings = { dealerMode: "fill", sheets: {} };
 
 /** The global company switcher: a company id, or null for "All companies". */
 export async function getCompanyFilter() {

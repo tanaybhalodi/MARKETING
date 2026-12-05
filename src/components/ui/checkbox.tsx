@@ -20,7 +20,7 @@ export function Checkbox({ checked, onCheckedChange, className, ...props }: Prop
       type="checkbox"
       checked={checked === true}
       onChange={(e) => onCheckedChange?.(e.target.checked)}
-      className={cn("size-4 shrink-0 cursor-pointer accent-zinc-900 disabled:cursor-not-allowed disabled:opacity-40", className)}
+      className={cn("size-5 shrink-0 cursor-pointer sm:size-4 accent-zinc-900 disabled:cursor-not-allowed disabled:opacity-40", className)}
       {...props}
     />
   );

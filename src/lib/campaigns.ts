@@ -1,9 +1,7 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "./db";
-import { billsInline, greetingName, reminderVars, renderMessage } from "./messages";
-import { formatAmount } from "./money";
-import { type ApiChoice, needsMedia, renderTemplateBody, resolveParams, type TemplateInfo, templateInfo } from "./whatsapp/templates";
+import { type ApiChoice, needsMedia, templateInfo } from "./whatsapp/templates";
 
 export type Method = "MANUAL" | "API";
 
@@ -46,37 +44,8 @@ export type RecipientInput = {
   error?: string | null;
 };
 
-/** One reminder per balance: the company's saved message (or a custom one) filled with the dealer's bills. */
-export async function reminderRecipients(balanceIds: string[], method: Method, opts: { customTemplate?: string; api?: ApiChoice; info?: TemplateInfo }) {
-  const balances = await db.outstandingBalance.findMany({
-    where: { id: { in: balanceIds } },
-    include: { dealer: true, company: true, bills: { orderBy: [{ billDate: "asc" }, { billNo: "asc" }] } },
-    orderBy: { dealer: { name: "asc" } },
-  });
-  return balances.map((b): RecipientInput => {
-    const amount = Number(b.amount);
-    const bills = b.bills.map((x) => ({ ...x, amount: Number(x.amount) }));
-    const skip = skipReason(b.dealer, method);
-    const name = greetingName(b.partyName, b.dealer.name);
-    let message = renderMessage(opts.customTemplate || b.company.reminderTemplate, reminderVars({ dealerName: name, companyName: b.company.name, signature: b.company.signature, amount, bills }));
-    let params: string[] | undefined;
-    if (method === "API" && opts.api && opts.info) {
-      params = resolveParams(opts.api.vars, {
-        dealer_name: name,
-        company_name: b.company.name,
-        amount: formatAmount(amount),
-        bills: billsInline(bills),
-        city: b.dealer.city ?? "",
-        signature: b.company.signature,
-      });
-      message = renderTemplateBody(opts.info, params);
-    }
-    return { dealerId: b.dealerId, companyId: b.companyId, name: b.dealer.name, mobile: b.dealer.mobile, amount, message, params, status: skip ? "SKIPPED" : method === "API" ? "QUEUED" : "PENDING", error: skip };
-  });
-}
-
 export async function createCampaign(c: {
-  kind: "MARKETING" | "REMINDER";
+  kind: "MARKETING";
   name: string;
   method: Method;
   companyId?: string | null;

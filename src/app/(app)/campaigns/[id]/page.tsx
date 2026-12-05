@@ -52,23 +52,21 @@ async function Campaign({ params, searchParams }: Pick<PageProps<"/campaigns/[id
     name: r.name,
     mobile: r.mobile,
     company: companies.find((c) => c.id === r.companyId)?.shortName ?? null,
-    amount: r.amount === null ? null : Number(r.amount),
     message: r.message,
     status: r.status,
     error: r.error,
     updatedAt: r.updatedAt,
   });
-  const reminder = campaign.kind === "REMINDER";
 
   return (
     <>
       <PageHeader
         title={campaign.name}
-        description={`${reminder ? "Payment reminders" : "Marketing campaign"} · ${METHOD_LABEL[campaign.method]} · created ${formatDateTime(campaign.createdAt)}${campaign.createdBy ? ` by ${campaign.createdBy}` : ""}`}
+        description={`WhatsApp campaign · ${METHOD_LABEL[campaign.method]} · created ${formatDateTime(campaign.createdAt)}${campaign.createdBy ? ` by ${campaign.createdBy}` : ""}`}
         actions={
           <Button variant="ghost" asChild>
-            <Link href={reminder ? "/reminders" : "/campaigns"}>
-              <ChevronLeft /> {reminder ? "Payment reminders" : "Campaign history"}
+            <Link href="/campaigns">
+              <ChevronLeft /> Campaign history
             </Link>
           </Button>
         }
@@ -120,7 +118,6 @@ async function Campaign({ params, searchParams }: Pick<PageProps<"/campaigns/[id
         page={page}
         pageSize={PAGE_SIZE}
         manual={campaign.method === "MANUAL"}
-        showAmount={reminder}
         statusFilter={status ?? ""}
         statuses={counts.map((c) => ({ status: c.status, count: c._count }))}
       />

@@ -21,8 +21,8 @@ export function Card({ className, ...props }: React.ComponentProps<"div">) {
 
 export function CardHeader({ title, description, action, className }: { title: React.ReactNode; description?: React.ReactNode; action?: React.ReactNode; className?: string }) {
   return (
-    <div className={cn("flex items-start justify-between gap-3 border-b border-zinc-100 px-4 py-3", className)}>
-      <div className="min-w-0">
+    <div className={cn("flex flex-wrap items-start justify-between gap-x-3 gap-y-2 border-b border-zinc-100 px-4 py-3", className)}>
+      <div className="min-w-0 flex-1 basis-56">
         <h2 className="text-sm font-semibold text-zinc-900">{title}</h2>
         {description && <p className="mt-0.5 text-xs text-zinc-500">{description}</p>}
       </div>

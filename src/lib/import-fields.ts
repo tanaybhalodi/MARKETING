@@ -6,7 +6,7 @@ export type FieldDef = {
   required?: boolean;
   /** Normalized header names, best first. */
   synonyms: string[];
-  /** When no header matches, take the first column whose values are mostly text (ledgers title it with the company name). */
+  /** When no header matches, take the first column whose values are mostly text (some sheets title it with the company name). */
   textFallback?: boolean;
 };
 
@@ -30,21 +30,6 @@ export const DEALER_FIELDS: FieldDef[] = [
   { key: "companies", label: "Companies", synonyms: ["company", "companies", "division"] },
   { key: "categories", label: "Product categories", synonyms: ["category", "categories", "productcategory", "product", "products"] },
   { key: "optIn", label: "WhatsApp opt-in", synonyms: ["optin", "whatsappoptin", "consent"] },
-];
-
-export const OUTSTANDING_FIELDS: FieldDef[] = [
-  {
-    key: "party", label: "Party name", required: true, textFallback: true,
-    synonyms: ["partyname", "partysname", "party", "particulars", "dealername", "customername", "name", "customer", "ledgername", "accountname"],
-  },
-  { key: "mobile", label: "Mobile number", synonyms: MOBILE },
-  {
-    key: "amount", label: "Outstanding amount", required: true,
-    synonyms: ["outstanding", "outstandingamount", "totaloutstanding", "pendingamount", "pending", "balance", "closingbalance", "netbalance", "dueamount", "amount", "totaldue", "debit"],
-  },
-  { key: "billNo", label: "Bill number", synonyms: ["billno", "billnumber", "invoiceno", "invoicenumber", "refno", "vchno", "voucherno", "bill", "invoice"] },
-  { key: "billDate", label: "Bill date", synonyms: ["billdate", "invoicedate", "date", "vchdate", "voucherdate"] },
-  { key: "dueDate", label: "Due date", synonyms: ["duedate", "dueon"] },
 ];
 
 /** Field key -> column index; -1 means "not in this file". */
@@ -113,15 +98,3 @@ export function autoMap(headers: string[], sample: string[][], fields: FieldDef[
   return map;
 }
 
-/** Guesses the company a sheet belongs to from its title cell or sheet name ("VK ASSOCIATES", "AHMEDABAD HOME APPLIANCES (CLOCK)"). */
-export function suggestCompany(candidates: string[], companies: { id: string; name: string; shortName: string }[]) {
-  for (const text of candidates) {
-    const t = nameKey(text);
-    if (!t) continue;
-    const exact = companies.find((c) => nameKey(c.name) === t || nameKey(c.shortName) === t);
-    if (exact) return exact.id;
-    const longer = companies.filter((c) => nameKey(c.name).startsWith(t));
-    if (longer.length === 1) return longer[0].id;
-  }
-  return null;
-}

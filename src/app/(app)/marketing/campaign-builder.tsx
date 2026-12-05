@@ -49,7 +49,7 @@ export function CampaignBuilder({
   const [loading, setLoading] = useState(true);
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
   const [listSearch, setListSearch] = useState("");
-  const [method, setMethod] = useState<"MANUAL" | "API">("MANUAL");
+  const [method, setMethod] = useState<"MANUAL" | "API">(apiReady ? "API" : "MANUAL");
   const [message, setMessage] = useState(DEFAULT_MESSAGE);
   const [api, setApi] = useState<ApiChoice | null>(null);
   const [attachmentIds, setAttachmentIds] = useState<string[]>([]);
@@ -111,7 +111,7 @@ export function CampaignBuilder({
   }
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[1fr_20rem]">
+    <div className="grid items-start gap-6 pb-20 lg:grid-cols-[1fr_20rem] lg:pb-0">
       <div className="grid min-w-0 gap-5">
         <Card>
           <CardHeader title="1. Campaign" />
@@ -171,7 +171,7 @@ export function CampaignBuilder({
               <ul className="max-h-96 divide-y divide-zinc-100 overflow-y-auto">
                 {visible.slice(0, 500).map((d) => (
                   <li key={d.id}>
-                    <label className="flex cursor-pointer items-center gap-3 px-4 py-2 hover:bg-zinc-50">
+                    <label className="flex cursor-pointer items-center gap-3 px-4 py-3 hover:bg-zinc-50 sm:py-2">
                       <Checkbox
                         checked={!excluded.has(d.id)}
                         onCheckedChange={(on) =>
@@ -296,6 +296,16 @@ export function CampaignBuilder({
           {!name.trim() && <p className="mt-2 text-center text-xs text-zinc-500">Give the campaign a name to continue.</p>}
         </div>
       </Card>
+
+      {/* On phones the summary sits at the end of a long page, so the next step stays in reach here. */}
+      <div className="fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 border-t border-zinc-200 bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
+        <p className="min-w-0 flex-1 text-sm">
+          <span className="tabular font-semibold">{loading ? "…" : sending.toLocaleString("en-IN")}</span> <span className="text-zinc-500">will receive it</span>
+        </p>
+        <Button size="lg" disabled={!ready || loading} onClick={() => setReviewing(true)}>
+          Review campaign
+        </Button>
+      </div>
 
       <MediaPicker open={picking} onOpenChange={setPicking} media={media} filters={filters} value={attachmentIds} onChange={setAttachmentIds} />
 

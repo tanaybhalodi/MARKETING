@@ -12,7 +12,7 @@ import { listTemplates, phoneInfo, WhatsAppError } from "@/lib/whatsapp/api";
 
 const fail = (e: unknown) => ({ error: e instanceof Error ? e.message : "Something went wrong." });
 
-export async function saveCompany(input: { id: string; name: string; shortName: string; signature: string; reminderTemplate: string }) {
+export async function saveCompany(input: { id: string; name: string; shortName: string; signature: string }) {
   await requireAdmin();
   const d = z
     .object({
@@ -20,7 +20,6 @@ export async function saveCompany(input: { id: string; name: string; shortName: 
       name: z.string().trim().min(1).max(120),
       shortName: z.string().trim().min(1).max(20),
       signature: z.string().trim().max(500),
-      reminderTemplate: z.string().trim().min(1, "The reminder message can't be empty.").max(4096),
     })
     .parse(input);
   try {
@@ -170,9 +169,9 @@ export async function changeOwnPassword(input: { current: string; next: string }
   return {};
 }
 
-export async function saveImportDefaults(input: { dealerMode: "fill" | "overwrite" | "skip"; outstandingMode: "full" | "partial" }) {
+export async function saveImportDefaults(input: { dealerMode: "fill" | "overwrite" | "skip" }) {
   await requireAdmin();
-  const d = z.object({ dealerMode: z.enum(["fill", "overwrite", "skip"]), outstandingMode: z.enum(["full", "partial"]) }).parse(input);
+  const d = z.object({ dealerMode: z.enum(["fill", "overwrite", "skip"]) }).parse(input);
   await saveSetting("import", { ...(await getSetting("import", IMPORT_DEFAULTS)), ...d });
   refresh();
   return {};

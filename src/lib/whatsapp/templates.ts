@@ -34,16 +34,14 @@ export const needsMedia = (info: TemplateInfo) => ["IMAGE", "DOCUMENT", "VIDEO"]
 export const cleanParam = (v: string) => v.replace(/[\r\n\t]+/g, " ").replace(/ {4,}/g, "   ").trim() || "-";
 
 /** What fills a template variable for each recipient. */
-export type VarSource = "dealer_name" | "company_name" | "amount" | "bills" | "city" | "signature" | "custom";
+export type VarSource = "dealer_name" | "company_name" | "city" | "signature" | "custom";
 export type TemplateVar = { source: VarSource; text?: string };
 /** An API send: which approved template, what fills each variable, and the header file if it has one. */
 export type ApiChoice = { templateId: string; vars: TemplateVar[]; headerMediaId?: string | null };
 
-export const VAR_SOURCES: { value: VarSource; label: string; reminderOnly?: boolean }[] = [
+export const VAR_SOURCES: { value: VarSource; label: string }[] = [
   { value: "dealer_name", label: "Dealer name" },
   { value: "company_name", label: "Company name" },
-  { value: "amount", label: "Outstanding amount", reminderOnly: true },
-  { value: "bills", label: "Bill list (one line)", reminderOnly: true },
   { value: "city", label: "City" },
   { value: "signature", label: "Company signature" },
   { value: "custom", label: "Fixed text…" },

@@ -1,6 +1,6 @@
 "use client";
 
-import { History, Images, LayoutDashboard, Megaphone, Menu, Settings, Users, Wallet } from "lucide-react";
+import { History, Images, LayoutDashboard, Megaphone, Menu, Settings, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useState } from "react";
@@ -10,9 +10,8 @@ import { Sheet } from "./ui/dialog";
 
 const NAV = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/marketing", label: "Send Messages", icon: Megaphone },
   { href: "/dealers", label: "Dealers", icon: Users },
-  { href: "/reminders", label: "Payment Reminders", icon: Wallet },
-  { href: "/marketing", label: "WhatsApp Marketing", icon: Megaphone },
   { href: "/campaigns", label: "Campaign History", icon: History },
   { href: "/media", label: "Media Library", icon: Images },
   { href: "/settings", label: "Settings", icon: Settings },

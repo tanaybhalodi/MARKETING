@@ -13,7 +13,6 @@ import { Badge, Card, CardHeader, EmptyState, Notice, Progress } from "@/compone
 import { Segmented } from "@/components/ui/segmented";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { formatDateTime } from "@/lib/dates";
-import { formatINR } from "@/lib/money";
 import { formatMobile } from "@/lib/phone";
 import { pluralize } from "@/lib/utils";
 import { markRecipient, retryFailed, stopCampaign } from "../actions";
@@ -23,7 +22,6 @@ type Recipient = {
   name: string;
   mobile: string;
   company: string | null;
-  amount: number | null;
   message: string;
   status: string;
   error: string | null;
@@ -140,7 +138,6 @@ export function ManualSender({ campaignId, next, done, total, attachments, stopp
             <span className="text-base font-semibold">{next.name}</span>
             <span className="tabular text-zinc-500">{formatMobile(next.mobile)}</span>
             {next.company && <Badge>{next.company}</Badge>}
-            {next.amount !== null && <Badge tone="amber">{formatINR(next.amount)}</Badge>}
           </div>
           <pre className="max-h-80 overflow-auto whitespace-pre-wrap rounded-lg border border-zinc-200 bg-zinc-50 p-3 font-sans text-[13px] leading-relaxed text-zinc-800">{next.message}</pre>
         </div>
@@ -212,7 +209,7 @@ export function ApiProgress({ campaignId, status, processed, total, failed }: { 
   );
 }
 
-export function RecipientList({ rows, total, page, pageSize, manual, showAmount, statusFilter, statuses }: { rows: Recipient[]; total: number; page: number; pageSize: number; manual: boolean; showAmount: boolean; statusFilter: string; statuses: { status: string; count: number }[] }) {
+export function RecipientList({ rows, total, page, pageSize, manual, statusFilter, statuses }: { rows: Recipient[]; total: number; page: number; pageSize: number; manual: boolean; statusFilter: string; statuses: { status: string; count: number }[] }) {
   const { set } = useSetParams();
   const [opener] = useOpener();
   const [, start] = useTransition();
@@ -233,7 +230,6 @@ export function RecipientList({ rows, total, page, pageSize, manual, showAmount,
           <tr>
             <TH>Dealer</TH>
             <TH>Mobile</TH>
-            {showAmount && <TH className="text-right">Amount</TH>}
             <TH>Status</TH>
             <TH className="hidden md:table-cell">Updated</TH>
             {manual && <TH className="w-10" />}
@@ -247,7 +243,6 @@ export function RecipientList({ rows, total, page, pageSize, manual, showAmount,
                 {r.company && <div className="text-xs text-zinc-500">{r.company}</div>}
               </TD>
               <TD className="tabular whitespace-nowrap">{formatMobile(r.mobile)}</TD>
-              {showAmount && <TD className="tabular text-right">{r.amount === null ? "—" : formatINR(r.amount)}</TD>}
               <TD>
                 <RecipientStatus status={r.status} />
                 {r.error && <div className="mt-0.5 max-w-64 truncate text-xs text-zinc-500" title={r.error}>{r.error}</div>}

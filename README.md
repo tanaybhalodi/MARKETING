@@ -1,10 +1,9 @@
 # Dealer Desk
 
-Payment reminders and WhatsApp marketing for **Ahmedabad Home Appliances**, **Ahmedabad Home Appliances (Clock Division)** and **VK Associates**.
+Bulk WhatsApp messaging to dealers for **Ahmedabad Home Appliances**, **Ahmedabad Home Appliances (Clock Division)** and **VK Associates**.
 
 - **Dealers**: one record per mobile number (the Customer ID), imported from your Excel sheets and merged, never duplicated.
-- **Payment Reminders**: upload the ledger workbook, keep balances per company, send reminders.
-- **WhatsApp Marketing**: pick dealers by company, category, customer type and location, then send a message with price lists or product images.
+- **Send Messages**: pick dealers by company, category, customer type and location, then send a message with price lists or product images.
 
 Every send can go two ways:
 
@@ -84,18 +83,6 @@ Manual WhatsApp works without any of this.
 7. **Templates**: create them in *WhatsApp Manager → Message templates*. Once Meta approves them, click **Sync templates** in Settings.
 8. Set **Messages per second** and **Daily sending limit** in Settings. The daily limit is your messaging tier in WhatsApp Manager; new numbers start low.
 
-**Suggested reminder template**: category *Utility*, name for example `payment_reminder`.
-
-```
-Dear {{1}},
-This is a friendly reminder regarding your outstanding payment.
-Your current outstanding balance with {{2}} is ₹{{3}}.
-Bills: {{4}}
-Kindly arrange the payment at your earliest convenience. Thank you.
-```
-
-When you send, fill {{1}} with *Dealer name*, {{2}} with *Company name*, {{3}} with *Outstanding amount* and {{4}} with *Bill list (one line)*.
-
 **Suggested marketing template**: category *Marketing*, header *Document* (for a price list PDF) or *Image*.
 
 ```
@@ -111,18 +98,7 @@ Fill {{1}} with *Dealer name* and {{2}} with *Fixed text…* (for example "LED L
 
 ## Daily use
 
-**Payment reminders**
-
-1. *Payment Reminders → Import outstanding*, then upload the ledger workbook with all its tabs.
-2. Choose the company for each tab. Columns are detected, and your choices are remembered for next time.
-3. Review the tabs: *Changes*, *New dealers*, *Unmatched*, *Set to ₹0*, *Combined*, *Invalid & duplicates* and *No change*. For each unmatched party choose *Create a new dealer*, *Link to an existing dealer* (remembered next time) or *Skip*.
-4. Confirm. Then tick dealers (or use the filters) and click **Send reminders**. Choose *Manual WhatsApp* or *WhatsApp API*.
-
-With Manual WhatsApp, click **Open WhatsApp**, press send in WhatsApp, then come back and click **Mark as sent, next**. The app never marks a manual message as sent by itself.
-
-**Marketing**
-
-1. *WhatsApp Marketing*: set the filters, untick anyone you want to leave out, write the message, add files from the Media Library and choose the method.
+1. *Send Messages*: set the filters, untick anyone you want to leave out, write the message, add files from the Media Library and choose the method (*WhatsApp API* sends to everyone automatically; *Manual WhatsApp* opens each chat for you to press send).
 2. Click **Review campaign**, then **Start campaign**.
 3. In manual mode, use **Download** or **Share files** first. Then for each dealer click **Open WhatsApp**, attach the files in WhatsApp (click-to-chat links cannot attach files), send, and click **Mark as sent, next**.
 
@@ -132,8 +108,6 @@ Progress, delivery ticks and failures for every campaign are on *Campaign Histor
 
 - **Mobile numbers** are cleaned up: `+91`, `91`, `0091`, a leading `0`, spaces and hyphens are removed. Landlines and short numbers are listed as invalid. When a cell holds two numbers, the second becomes the alternate mobile.
 - **Dealer import**: the same mobile on several rows or tabs becomes one dealer, with their companies and categories combined. Existing dealers are matched by mobile. You see every change (old → new) before saving and choose *Only fill empty fields of existing dealers*, *Replace existing values with the file's* or *Leave existing dealers unchanged*.
-- **Outstanding import**: each tab belongs to one company, and balances are kept per dealer per company, never added across companies. A tab with a bill number or bill date column is read bill by bill (the bills are totalled per party); otherwise it is read party-wise. Parties are matched by mobile, then by a remembered link, then by exact name.
-- **Paid-up dealers**: if a dealer had a balance with a company and is missing from that company's new tab, you choose either *Set their balance to ₹0* (the sheet lists everyone who owes) or *Leave their balance as it is*.
 
 ## Security
 
@@ -152,7 +126,7 @@ npm run build
 
 ```
 prisma/              database schema, migrations, seed
-src/app/(app)/       pages: dashboard, dealers, reminders, marketing, campaigns, media, settings
+src/app/(app)/       pages: dashboard, dealers, marketing (send messages), campaigns, media, settings
 src/app/api/         dealer export, private files, WhatsApp webhook, cron
 src/lib/             import planning, parsing, messages, WhatsApp client and send queue
 src/components/      UI kit and shared components

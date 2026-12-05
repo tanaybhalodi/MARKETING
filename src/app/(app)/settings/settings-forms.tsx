@@ -12,14 +12,12 @@ import { Select } from "@/components/ui/select";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatDate } from "@/lib/dates";
-import { billsText, REMINDER_PLACEHOLDERS, renderMessage } from "@/lib/messages";
-import { formatAmount } from "@/lib/money";
 import { extractMobiles, formatMobile } from "@/lib/phone";
 import {
   changeOwnPassword, createUser, forgetSheet, resetPassword, saveCompany, saveImportDefaults, saveWhatsApp, syncTemplates, testWhatsApp, updateUser, uploadLogo,
 } from "./actions";
 
-type Company = { id: string; name: string; shortName: string; signature: string; reminderTemplate: string; hasLogo: boolean; logoVersion: string };
+type Company = { id: string; name: string; shortName: string; signature: string; hasLogo: boolean; logoVersion: string };
 type WhatsApp = {
   phoneNumberId: string;
   wabaId: string;
@@ -35,7 +33,7 @@ type WhatsApp = {
 };
 type Template = { id: string; name: string; language: string; category: string; status: string; vars: number; header: string; unsupported: string | null; syncedAt: Date };
 type User = { id: string; name: string; email: string; role: "ADMIN" | "STAFF"; active: boolean; createdAt: Date };
-type Imports = { dealerMode: "fill" | "overwrite" | "skip"; outstandingMode: "full" | "partial"; sheets: { key: string; mapping: Record<string, string>; companyId: string | null }[] };
+type Imports = { dealerMode: "fill" | "overwrite" | "skip"; sheets: { key: string; mapping: Record<string, string>; companyId: string | null }[] };
 
 /** Runs a server action that returns { error? } and shows the outcome. */
 function useAction() {
@@ -88,27 +86,15 @@ export function SettingsTabs({ tab, me, companies, whatsapp, templates, users, i
   );
 }
 
-const SAMPLE_BILLS = [
-  { billNo: "374", billDate: new Date(Date.UTC(2026, 6, 28)), dueDate: null, amount: 17516 },
-  { billNo: "1019", billDate: new Date(Date.UTC(2026, 10, 26)), dueDate: null, amount: 28201 },
-];
-
 function CompanyForm({ company }: { company: Company }) {
   const [form, setForm] = useState(company);
   const { busy, run } = useAction();
   const logo = useRef<HTMLInputElement>(null);
   const set = (patch: Partial<Company>) => setForm((f) => ({ ...f, ...patch }));
-  const preview = renderMessage(form.reminderTemplate, {
-    dealer_name: "SHUBHAM ENTERPRISE (VIRAMGAM)",
-    company_name: form.name,
-    amount: formatAmount(45717),
-    bills: billsText(SAMPLE_BILLS),
-    signature: form.signature,
-  });
   return (
     <Card>
-      <CardHeader title={company.name} description="Name, logo and how reminders from this company read." />
-      <div className="grid gap-5 p-4 lg:grid-cols-2">
+      <CardHeader title={company.name} description="Name, logo and the signature used in its WhatsApp messages." />
+      <div className="grid max-w-2xl gap-4 p-4">
         <div className="grid content-start gap-4">
           <div className="flex items-center gap-3">
             <div className="flex size-14 items-center justify-center overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50 text-xs text-zinc-400">
@@ -142,23 +128,14 @@ function CompanyForm({ company }: { company: Company }) {
               <Input value={form.shortName} onChange={(e) => set({ shortName: e.target.value })} />
             </Field>
           </div>
-          <Field label="WhatsApp signature" hint="Fills {signature} at the end of reminders.">
+          <Field label="WhatsApp signature" hint="Fills {signature} in marketing messages.">
             <Textarea value={form.signature} onChange={(e) => set({ signature: e.target.value })} rows={3} />
-          </Field>
-          <Field label="Default payment reminder message" hint={`Placeholders: ${REMINDER_PLACEHOLDERS.join(" ")}. {bills} lists each bill, marking ones older than 30 days as overdue.`}>
-            <Textarea value={form.reminderTemplate} onChange={(e) => set({ reminderTemplate: e.target.value })} rows={14} className="font-mono text-xs" />
           </Field>
           <div>
             <Button onClick={() => run(() => saveCompany(form), "Company saved")} disabled={busy}>
               Save company
             </Button>
           </div>
-        </div>
-        <div className="grid content-start gap-1.5">
-          <Label>Preview with sample bills</Label>
-          <pre className="whitespace-pre-wrap rounded-lg border border-zinc-200 bg-[#efeae2] p-3 font-sans text-[13px] leading-relaxed text-zinc-800">
-            <span className="block rounded-lg bg-white p-3 shadow-xs">{preview}</span>
-          </pre>
         </div>
       </div>
     </Card>
@@ -276,7 +253,7 @@ function TemplatesCard({ templates, canSync }: { templates: Template[]; canSync:
         }
       />
       {templates.length === 0 ? (
-        <p className="p-4 text-sm text-zinc-500">No templates synced yet. A useful first one is a UTILITY template such as: “Dear {"{{1}}"}, your outstanding with {"{{2}}"} is ₹{"{{3}}"}. Bills: {"{{4}}"}. Kindly arrange the payment.”</p>
+        <p className="p-4 text-sm text-zinc-500">No templates synced yet. A useful first one is a MARKETING template with a document header, such as: “Hello {"{{1}}"}, please find our latest {"{{2}}"} price list attached. Reply STOP to stop these messages.”</p>
       ) : (
         <Table>
           <THead>
@@ -447,12 +424,12 @@ function ResetPasswordDialog({ user, onClose }: { user: User | null; onClose: ()
 }
 
 const FIELD_NAMES: Record<string, string> = {
-  name: "Name", party: "Party", mobile: "Mobile", altMobile: "Alt mobile", amount: "Amount", billNo: "Bill no", billDate: "Bill date", dueDate: "Due date",
+  name: "Name", mobile: "Mobile", altMobile: "Alt mobile",
   city: "City", area: "Area", state: "State", dealerType: "Dealer type", customerType: "Customer type", companies: "Companies", categories: "Categories", optIn: "Opt-in",
 };
 
 function ImportCard({ imports, companies }: { imports: Imports; companies: Company[] }) {
-  const [modes, setModes] = useState({ dealerMode: imports.dealerMode, outstandingMode: imports.outstandingMode });
+  const [modes, setModes] = useState({ dealerMode: imports.dealerMode });
   const [sample, setSample] = useState("+91 98250-12345 / 094270 12345");
   const { busy, run } = useAction();
   const mobiles = extractMobiles(sample);
@@ -469,16 +446,6 @@ function ImportCard({ imports, companies }: { imports: Imports; companies: Compa
                 { value: "fill", label: "Only fill empty fields" },
                 { value: "overwrite", label: "Replace with the file's values" },
                 { value: "skip", label: "Leave existing dealers unchanged" },
-              ]}
-            />
-          </Field>
-          <Field label="Outstanding import: dealers missing from the sheet">
-            <Select
-              value={modes.outstandingMode}
-              onValueChange={(v) => setModes({ ...modes, outstandingMode: v as Imports["outstandingMode"] })}
-              options={[
-                { value: "full", label: "Set their balance to ₹0" },
-                { value: "partial", label: "Leave their balance as it is" },
               ]}
             />
           </Field>
@@ -528,13 +495,13 @@ function ImportCard({ imports, companies }: { imports: Imports; companies: Compa
             </THead>
             <TBody>
               {imports.sheets.map((s) => {
-                const [kind, name] = [s.key.split(":")[0], s.key.slice(s.key.indexOf(":") + 1)];
+                const name = s.key.slice(s.key.indexOf(":") + 1);
                 return (
                   <TR key={s.key}>
                     <TD>
                       <div className="font-medium">{name}</div>
                       <div className="text-xs text-zinc-500">
-                        {kind === "dealers" ? "Dealer import" : `Outstanding · ${companies.find((c) => c.id === s.companyId)?.name ?? "no company"}`}
+                        Dealer import
                       </div>
                     </TD>
                     <TD className="text-xs text-zinc-600">

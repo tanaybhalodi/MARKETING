@@ -29,10 +29,9 @@ export default function CampaignsPage({ searchParams }: PageProps<"/campaigns">)
 async function Campaigns({ searchParams }: Pick<PageProps<"/campaigns">, "searchParams">) {
   await requireUser();
   const sp = await searchParams;
-  const kind = param(sp, "kind") === "REMINDER" ? "REMINDER" : "MARKETING";
   const page = Math.max(1, Number(param(sp, "page")) || 1);
   const companyId = await getCompanyFilter();
-  const where = { kind, ...(companyId ? { companyId } : {}) } as const;
+  const where = { kind: "MARKETING", ...(companyId ? { companyId } : {}) } as const;
   const [total, campaigns] = await Promise.all([
     db.campaign.count({ where }),
     db.campaign.findMany({
@@ -50,27 +49,16 @@ async function Campaigns({ searchParams }: Pick<PageProps<"/campaigns">, "search
     <>
       <PageHeader
         title="Campaign History"
-        description="Every marketing campaign and payment reminder batch, with what happened to each message."
+        description="Every WhatsApp campaign, with what happened to each message."
         actions={
           <Button asChild>
             <Link href="/marketing">Create campaign</Link>
           </Button>
         }
       />
-      <div className="mb-4 inline-flex rounded-lg bg-zinc-100 p-1">
-        {(["MARKETING", "REMINDER"] as const).map((k) => (
-          <Link
-            key={k}
-            href={k === "MARKETING" ? "/campaigns" : "/campaigns?kind=REMINDER"}
-            className={cn("rounded-md px-3 py-1 text-[13px] font-medium", kind === k ? "bg-white text-zinc-900 shadow-xs" : "text-zinc-600 hover:text-zinc-900")}
-          >
-            {k === "MARKETING" ? "Marketing campaigns" : "Payment reminders"}
-          </Link>
-        ))}
-      </div>
       <Card className="overflow-hidden">
         {campaigns.length === 0 ? (
-          <EmptyState icon={History} title="Nothing here yet" description={kind === "MARKETING" ? "Campaigns you create in WhatsApp Marketing appear here." : "Reminders you send from Payment Reminders appear here."} />
+          <EmptyState icon={History} title="Nothing here yet" description="Campaigns you send from Send Messages appear here." />
         ) : (
           <Table>
             <THead>

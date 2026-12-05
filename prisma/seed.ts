@@ -1,7 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
-import { DEFAULT_REMINDER_TEMPLATE } from "../src/lib/messages";
 import { hashPassword } from "../src/lib/password";
 
 try {
@@ -10,7 +9,7 @@ try {
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 
-// Signatures copied from the reminders the ledger sheet sends today.
+// Signatures as the companies sign their WhatsApp messages today.
 const COMPANIES = [
   { name: "Ahmedabad Home Appliances", shortName: "AHA", signature: "Regards,\nAhmedabad Home Appliances.", sortOrder: 1 },
   { name: "Ahmedabad Home Appliances (Clock Division)", shortName: "AHA Clock", signature: "Regards,\nAhmedabad Home Appliances.", sortOrder: 2 },
@@ -29,7 +28,7 @@ async function main() {
   // Runs on every start (free hosts have no terminal), so it only fills empty tables:
   // a company renamed in Settings must not come back as a second company.
   if ((await db.company.count()) === 0) {
-    for (const c of COMPANIES) await db.company.create({ data: { ...c, reminderTemplate: DEFAULT_REMINDER_TEMPLATE } });
+    for (const c of COMPANIES) await db.company.create({ data: { ...c, reminderTemplate: "" } });
   }
   if ((await db.productCategory.count()) === 0) {
     for (const [i, [name, parent]] of CATEGORIES.entries()) {

@@ -126,17 +126,3 @@ export async function bulkUpdateDealers(target: BulkTarget, op: BulkOp): Promise
   refresh();
   return { count: dealerIds.length };
 }
-
-/** Dealer lookup for pickers (linking a ledger party to a dealer). */
-export async function searchDealers(q: string) {
-  await requireUser();
-  const term = q.trim().slice(0, 100);
-  if (term.length < 2) return [];
-  const digits = term.replace(/\D/g, "");
-  return db.dealer.findMany({
-    where: { OR: [{ name: { contains: term, mode: "insensitive" } }, ...(digits.length >= 3 ? [{ mobile: { contains: digits } }] : [])] },
-    select: { id: true, name: true, mobile: true, city: true, area: true },
-    orderBy: { name: "asc" },
-    take: 12,
-  });
-}

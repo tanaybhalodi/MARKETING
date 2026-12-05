@@ -44,7 +44,7 @@ const Input = z.object({
   api: z
     .object({
       templateId: z.string(),
-      vars: z.array(z.object({ source: z.enum(["dealer_name", "company_name", "amount", "bills", "city", "signature", "custom"]), text: z.string().max(1000).optional() })).max(20),
+      vars: z.array(z.object({ source: z.enum(["dealer_name", "company_name", "city", "signature", "custom"]), text: z.string().max(1000).optional() })).max(20),
       headerMediaId: z.string().nullish(),
     })
     .optional(),
