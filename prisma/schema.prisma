@@ -1,0 +1,302 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  STAFF
+}
+
+enum CustomerType {
+  EXISTING
+  MARKET
+}
+
+enum CampaignKind {
+  MARKETING
+  REMINDER
+}
+
+enum SendMethod {
+  MANUAL
+  API
+}
+
+enum CampaignStatus {
+  SENDING
+  COMPLETED
+  CANCELLED
+}
+
+// Manual sends: PENDING -> OPENED -> COMPLETED (marked by the user) or SKIPPED.
+// API sends: QUEUED -> SENDING -> ACCEPTED (Meta took it) -> SENT -> DELIVERED -> READ, or FAILED.
+// SENT/DELIVERED/READ are only ever set from Meta's status webhook.
+enum RecipientStatus {
+  PENDING
+  OPENED
+  COMPLETED
+  SKIPPED
+  QUEUED
+  SENDING
+  ACCEPTED
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+enum ImportKind {
+  DEALERS
+  OUTSTANDING
+}
+
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         Role      @default(STAFF)
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  sessions     Session[]
+}
+
+model Session {
+  id        String   @id // sha256 of the cookie token; the raw token is never stored
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Company {
+  id               String               @id @default(cuid())
+  name             String               @unique
+  shortName        String
+  logoKey          String?
+  signature        String
+  reminderTemplate String
+  sortOrder        Int                  @default(0)
+  dealers          DealerCompany[]
+  balances         OutstandingBalance[]
+  campaigns        Campaign[]
+  media            MediaFile[]
+  imports          ImportHistory[]
+}
+
+model ProductCategory {
+  id        String            @id @default(cuid())
+  name      String            @unique
+  parentId  String?
+  sortOrder Int               @default(0)
+  parent    ProductCategory?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children  ProductCategory[] @relation("CategoryTree")
+  dealers   DealerCategory[]
+  campaigns Campaign[]
+  media     MediaFile[]
+}
+
+model Dealer {
+  id            String               @id @default(cuid())
+  mobile        String               @unique // Customer ID: normalized 10-digit Indian mobile
+  name          String
+  altMobile     String?
+  city          String?
+  area          String?
+  state         String?
+  dealerType    String?
+  customerType  CustomerType         @default(EXISTING)
+  whatsappOptIn Boolean              @default(false)
+  optedOut      Boolean              @default(false) // replied STOP; excluded from every send
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  companies     DealerCompany[]
+  categories    DealerCategory[]
+  balances      OutstandingBalance[]
+  aliases       PartyAlias[]
+  recipients    CampaignRecipient[]
+
+  @@index([name])
+  @@index([city])
+}
+
+model DealerCompany {
+  dealerId  String
+  companyId String
+  dealer    Dealer  @relation(fields: [dealerId], references: [id], onDelete: Cascade)
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@id([dealerId, companyId])
+  @@index([companyId])
+}
+
+model DealerCategory {
+  dealerId   String
+  categoryId String
+  dealer     Dealer          @relation(fields: [dealerId], references: [id], onDelete: Cascade)
+  category   ProductCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([dealerId, categoryId])
+  @@index([categoryId])
+}
+
+// One current balance per dealer per company: balances of different companies are never combined.
+model OutstandingBalance {
+  id        String            @id @default(cuid())
+  dealerId  String
+  companyId String
+  amount    Decimal           @db.Decimal(14, 2)
+  partyName String // the party name as written in the accounting sheet
+  updatedAt DateTime          @updatedAt
+  importId  String?
+  dealer    Dealer            @relation(fields: [dealerId], references: [id], onDelete: Cascade)
+  company   Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  import    ImportHistory?    @relation(fields: [importId], references: [id], onDelete: SetNull)
+  bills     OutstandingBill[]
+
+  @@unique([dealerId, companyId])
+  @@index([companyId, amount])
+}
+
+// Only filled by bill-wise imports; party-wise imports keep just the total.
+model OutstandingBill {
+  id        String             @id @default(cuid())
+  balanceId String
+  billNo    String?
+  billDate  DateTime?          @db.Date
+  dueDate   DateTime?          @db.Date
+  amount    Decimal            @db.Decimal(14, 2)
+  balance   OutstandingBalance @relation(fields: [balanceId], references: [id], onDelete: Cascade)
+
+  @@index([balanceId])
+}
+
+model ImportHistory {
+  id        String               @id @default(cuid())
+  kind      ImportKind
+  companyId String?
+  fileName  String
+  summary   Json // counts (new, updated, unmatched, ...) and totals shown in the preview
+  createdBy String?
+  createdAt DateTime             @default(now())
+  company   Company?             @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  balances  OutstandingBalance[]
+}
+
+// Remembers which dealer an accounting party name belongs to, so repeat imports match automatically.
+model PartyAlias {
+  name     String @id // normalized party name
+  dealerId String
+  dealer   Dealer @relation(fields: [dealerId], references: [id], onDelete: Cascade)
+
+  @@index([dealerId])
+}
+
+// Marketing campaigns and payment-reminder batches share one sending pipeline.
+model Campaign {
+  id              String              @id @default(cuid())
+  kind            CampaignKind
+  name            String
+  method          SendMethod
+  status          CampaignStatus      @default(SENDING)
+  companyId       String?
+  categoryId      String?
+  message         String
+  audience        Json? // filters used to pick recipients
+  templateId      String?
+  templateVars    Json? // API: which value fills each template variable
+  waHeaderMediaId String? // API: media id returned by Meta's upload, set when sending starts
+  createdBy       String?
+  createdAt       DateTime            @default(now())
+  completedAt     DateTime?
+  company         Company?            @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  category        ProductCategory?    @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  template        WhatsAppTemplate?   @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  recipients      CampaignRecipient[]
+  attachments     MediaFile[]
+
+  @@index([kind, createdAt])
+}
+
+model CampaignRecipient {
+  id            String               @id @default(cuid())
+  campaignId    String
+  dealerId      String?
+  companyId     String? // reminders: the company whose balance this is
+  name          String
+  mobile        String
+  amount        Decimal?             @db.Decimal(14, 2)
+  message       String // personalised text (manual) or rendered template body (API)
+  params        Json? // API: template parameter values
+  status        RecipientStatus
+  error         String?
+  waMessageId   String?              @unique
+  attempts      Int                  @default(0)
+  nextAttemptAt DateTime?
+  lockedAt      DateTime?
+  sentAt        DateTime? // when Meta accepted the message; used for the daily limit
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  campaign      Campaign             @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  dealer        Dealer?              @relation(fields: [dealerId], references: [id], onDelete: SetNull)
+  logs          WhatsAppMessageLog[]
+
+  @@index([campaignId, status])
+  @@index([status, nextAttemptAt])
+  @@index([dealerId])
+  @@index([sentAt])
+}
+
+model WhatsAppTemplate {
+  id         String     @id @default(cuid())
+  name       String
+  language   String
+  category   String
+  status     String
+  components Json
+  syncedAt   DateTime   @updatedAt
+  campaigns  Campaign[]
+
+  @@unique([name, language])
+}
+
+model WhatsAppMessageLog {
+  id          String             @id @default(cuid())
+  recipientId String?
+  waMessageId String?
+  event       String // accepted | failed | status | inbound
+  status      String?
+  detail      Json?
+  createdAt   DateTime           @default(now())
+  recipient   CampaignRecipient? @relation(fields: [recipientId], references: [id], onDelete: SetNull)
+
+  @@index([recipientId])
+}
+
+model MediaFile {
+  id         String           @id @default(cuid())
+  title      String
+  fileName   String
+  mimeType   String
+  size       Int
+  storageKey String           @unique
+  companyId  String?
+  categoryId String?
+  createdAt  DateTime         @default(now())
+  company    Company?         @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  category   ProductCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  campaigns  Campaign[]
+}
+
+model AppSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
