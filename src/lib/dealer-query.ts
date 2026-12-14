@@ -5,7 +5,8 @@ import { db } from "./db";
 export type DealerFilters = {
   q?: string;
   companyId?: string | null;
-  categoryId?: string;
+  /** Dealers with any of these categories. */
+  categoryIds?: string[];
   city?: string;
   area?: string;
   state?: string;
@@ -18,12 +19,12 @@ export const param = (sp: Params, key: string) => {
   return (Array.isArray(v) ? v[0] : v)?.trim() || undefined;
 };
 
-export function filtersFromParams(sp: Params, companyId: string | null): DealerFilters {
+export function filtersFromParams(sp: Params): DealerFilters {
   const type = param(sp, "type");
   return {
     q: param(sp, "q"),
-    companyId,
-    categoryId: param(sp, "category"),
+    companyId: param(sp, "company") ?? null,
+    categoryIds: param(sp, "category")?.split(",").filter(Boolean),
     city: param(sp, "city"),
     area: param(sp, "area"),
     state: param(sp, "state"),
@@ -31,13 +32,7 @@ export function filtersFromParams(sp: Params, companyId: string | null): DealerF
   };
 }
 
-/** A category also matches its sub-categories: "Electric" includes "Power Strip" dealers. */
-export async function categoryWithChildren(categoryId: string) {
-  const children = await db.productCategory.findMany({ where: { parentId: categoryId }, select: { id: true } });
-  return [categoryId, ...children.map((c) => c.id)];
-}
-
-export async function dealerWhere(f: DealerFilters): Promise<Prisma.DealerWhereInput> {
+export function dealerWhere(f: DealerFilters): Prisma.DealerWhereInput {
   const and: Prisma.DealerWhereInput[] = [];
   if (f.q) {
     const digits = f.q.replace(/\D/g, "");
@@ -49,7 +44,7 @@ export async function dealerWhere(f: DealerFilters): Promise<Prisma.DealerWhereI
     });
   }
   if (f.companyId) and.push({ companies: { some: { companyId: f.companyId } } });
-  if (f.categoryId) and.push({ categories: { some: { categoryId: { in: await categoryWithChildren(f.categoryId) } } } });
+  if (f.categoryIds?.length) and.push({ categories: { some: { categoryId: { in: f.categoryIds } } } });
   if (f.city) and.push({ city: { equals: f.city, mode: "insensitive" } });
   if (f.area) and.push({ area: { equals: f.area, mode: "insensitive" } });
   if (f.state) and.push({ state: { equals: f.state, mode: "insensitive" } });
@@ -70,7 +65,7 @@ export async function locationOptions(field: "city" | "area" | "state") {
 export async function companiesAndCategories() {
   const [companies, categories] = await Promise.all([
     db.company.findMany({ orderBy: { sortOrder: "asc" }, select: { id: true, name: true, shortName: true } }),
-    db.productCategory.findMany({ orderBy: { sortOrder: "asc" }, select: { id: true, name: true, parentId: true } }),
+    db.productCategory.findMany({ orderBy: { sortOrder: "asc" }, select: { id: true, name: true } }),
   ]);
   return { companies, categories };
 }

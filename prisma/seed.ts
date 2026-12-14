@@ -16,13 +16,7 @@ const COMPANIES = [
   { name: "VK Associates", shortName: "VK", signature: "Regards,\nVK ASSOCIATES\n(Oreva)", sortOrder: 3 },
 ];
 
-const CATEGORIES: [name: string, parent: string | null][] = [
-  ["Clock", null],
-  ["Electric", null],
-  ["Power Strip", "Electric"],
-  ["Home Appliances", null],
-  ["LED Lighting", null],
-];
+const CATEGORIES = ["LED", "Home", "Electric", "Clock"];
 
 async function main() {
   // Runs on every start (free hosts have no terminal), so it only fills empty tables:
@@ -31,10 +25,7 @@ async function main() {
     for (const c of COMPANIES) await db.company.create({ data: { ...c, reminderTemplate: "" } });
   }
   if ((await db.productCategory.count()) === 0) {
-    for (const [i, [name, parent]] of CATEGORIES.entries()) {
-      const parentId = parent ? (await db.productCategory.findUniqueOrThrow({ where: { name: parent } })).id : null;
-      await db.productCategory.create({ data: { name, parentId, sortOrder: i } });
-    }
+    for (const [i, name] of CATEGORIES.entries()) await db.productCategory.create({ data: { name, sortOrder: i + 1 } });
   }
   if ((await db.user.count()) === 0) {
     const email = (process.env.ADMIN_EMAIL || "admin@example.com").toLowerCase();

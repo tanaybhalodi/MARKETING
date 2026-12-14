@@ -11,11 +11,9 @@ import { renderTemplateBody, resolveParams, type TemplateInfo } from "@/lib/what
 
 const Audience = z.object({
   companyId: z.string().nullish(),
-  categoryId: z.string().optional(),
+  categoryIds: z.array(z.string()).max(10).optional(),
   customerType: z.enum(["EXISTING", "MARKET"]).optional(),
   city: z.string().max(100).optional(),
-  area: z.string().max(100).optional(),
-  state: z.string().max(100).optional(),
 });
 export type AudienceFilters = z.infer<typeof Audience>;
 
@@ -24,7 +22,7 @@ const LIST_LIMIT = 3000;
 /** Matching dealers and the counts shown while building a campaign. */
 export async function previewAudience(filters: AudienceFilters) {
   await requireUser();
-  const where = await dealerWhere(Audience.parse(filters));
+  const where = dealerWhere(Audience.parse(filters));
   const [total, optedOut, apiEligible, dealers] = await Promise.all([
     db.dealer.count({ where }),
     db.dealer.count({ where: { AND: [where, { optedOut: true }] } }),
@@ -35,7 +33,7 @@ export async function previewAudience(filters: AudienceFilters) {
 }
 
 const Input = z.object({
-  name: z.string().trim().min(1, "Give the campaign a name.").max(120),
+  name: z.string().trim().min(1, "Give the message a name.").max(120),
   audience: Audience,
   excludeIds: z.array(z.string()).max(LIST_LIMIT),
   method: z.enum(["MANUAL", "API"]),
@@ -53,7 +51,7 @@ const Input = z.object({
 export async function createMarketingCampaign(input: z.input<typeof Input>) {
   const user = await requireUser();
   const p = Input.parse(input);
-  if (p.method === "MANUAL" && !p.message?.trim()) throw new Error("Write the message.");
+  if (p.method === "MANUAL" && !p.message?.trim()) throw new Error("Write the message first.");
   let info: TemplateInfo | undefined;
   if (p.method === "API") {
     if (!(await getWhatsAppConfig()).ready) throw new Error("Set up the WhatsApp API in Settings first.");
@@ -62,7 +60,7 @@ export async function createMarketingCampaign(input: z.input<typeof Input>) {
   }
   const company = p.audience.companyId ? await db.company.findUnique({ where: { id: p.audience.companyId } }) : null;
   const dealers = await db.dealer.findMany({
-    where: { AND: [await dealerWhere(p.audience), { id: { notIn: p.excludeIds } }] },
+    where: { AND: [dealerWhere(p.audience), { id: { notIn: p.excludeIds } }] },
     orderBy: { name: "asc" },
   });
   const recipients = dealers.map((d): RecipientInput => {
@@ -78,7 +76,7 @@ export async function createMarketingCampaign(input: z.input<typeof Input>) {
     name: p.name,
     method: p.method,
     companyId: company?.id ?? null,
-    categoryId: p.audience.categoryId ?? null,
+    categoryId: p.audience.categoryIds?.length === 1 ? p.audience.categoryIds[0] : null,
     message: p.method === "API" ? (info?.body ?? "") : (p.message ?? ""),
     audience: { ...p.audience, excluded: p.excludeIds.length },
     api: p.api,

@@ -77,10 +77,8 @@ export async function deleteDealer(id: string) {
 const Filters = z.object({
   q: z.string().optional(),
   companyId: z.string().nullish(),
-  categoryId: z.string().optional(),
+  categoryIds: z.array(z.string()).max(10).optional(),
   city: z.string().optional(),
-  area: z.string().optional(),
-  state: z.string().optional(),
   customerType: z.enum(["EXISTING", "MARKET"]).optional(),
 });
 const Target = z.union([z.object({ ids: z.array(z.string()).min(1).max(50_000) }), z.object({ filters: Filters })]);
@@ -101,7 +99,7 @@ export async function bulkUpdateDealers(target: BulkTarget, op: BulkOp): Promise
   const t = Target.parse(target);
   const o = BulkOp.parse(op);
   const dealerIds =
-    "ids" in t ? t.ids : (await db.dealer.findMany({ where: await dealerWhere(t.filters), select: { id: true } })).map((d) => d.id);
+    "ids" in t ? t.ids : (await db.dealer.findMany({ where: dealerWhere(t.filters), select: { id: true } })).map((d) => d.id);
   const where = { dealerId: { in: dealerIds } };
   switch (o.type) {
     case "addCompany":

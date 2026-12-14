@@ -3,11 +3,10 @@ import type { Prisma } from "@/generated/prisma/client";
 import { PageSkeleton } from "@/components/page";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { categoryWithChildren, companiesAndCategories, param } from "@/lib/dealer-query";
-import { getCompanyFilter } from "@/lib/settings";
+import { companiesAndCategories, param } from "@/lib/dealer-query";
 import { MediaLibrary } from "./media-library";
 
-export const metadata = { title: "Media Library" };
+export const metadata = { title: "Files" };
 
 const TYPES: Record<string, Prisma.MediaFileWhereInput> = {
   image: { mimeType: { startsWith: "image/" } },
@@ -17,7 +16,7 @@ const TYPES: Record<string, Prisma.MediaFileWhereInput> = {
 
 export default function MediaPage({ searchParams }: PageProps<"/media">) {
   return (
-    <Suspense fallback={<PageSkeleton title="Media Library" />}>
+    <Suspense fallback={<PageSkeleton title="Files" />}>
       <Media searchParams={searchParams} />
     </Suspense>
   );
@@ -26,14 +25,14 @@ export default function MediaPage({ searchParams }: PageProps<"/media">) {
 async function Media({ searchParams }: Pick<PageProps<"/media">, "searchParams">) {
   await requireUser();
   const sp = await searchParams;
-  const companyId = await getCompanyFilter();
+  const companyId = param(sp, "company");
   const q = param(sp, "q");
   const type = param(sp, "type");
   const categoryId = param(sp, "category");
   const and: Prisma.MediaFileWhereInput[] = [];
   // A company view shows that company's files plus files shared by all companies.
   if (companyId) and.push({ OR: [{ companyId }, { companyId: null }] });
-  if (categoryId) and.push({ categoryId: { in: await categoryWithChildren(categoryId) } });
+  if (categoryId) and.push({ categoryId });
   if (type && TYPES[type]) and.push(TYPES[type]);
   if (q) and.push({ OR: [{ title: { contains: q, mode: "insensitive" } }, { fileName: { contains: q, mode: "insensitive" } }] });
   const [files, { companies, categories }] = await Promise.all([
@@ -45,7 +44,6 @@ async function Media({ searchParams }: Pick<PageProps<"/media">, "searchParams">
       files={files.map(({ _count, ...f }) => ({ ...f, campaignCount: _count.campaigns }))}
       companies={companies}
       categories={categories}
-      companyFilter={companyId ?? ""}
       filtered={and.length > 0}
     />
   );

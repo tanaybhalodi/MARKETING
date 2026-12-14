@@ -1,6 +1,6 @@
 "use server";
 
-import { cookies, headers } from "next/headers";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createSession, destroySession, hashPassword, verifyPassword } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -37,7 +37,3 @@ export async function logout() {
   redirect("/login");
 }
 
-/** The global company switcher. Setting a cookie in an action re-renders the current page. */
-export async function setCompanyFilter(companyId: string) {
-  (await cookies()).set("company", companyId || "all", { path: "/", sameSite: "lax", maxAge: 365 * 24 * 3600 });
-}

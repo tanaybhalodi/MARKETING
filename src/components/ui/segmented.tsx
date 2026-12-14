@@ -15,7 +15,7 @@ export function Segmented<T extends string>({ value, onChange, options, classNam
           disabled={o.disabled}
           onClick={() => onChange(o.value)}
           className={cn(
-            "inline-flex h-7 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors disabled:opacity-40 [&_svg]:size-4",
+            "inline-flex h-9 items-center justify-center gap-1.5 rounded-md px-3 text-[14px] font-medium transition-colors disabled:opacity-40 [&_svg]:size-4",
             value === o.value ? "bg-white text-zinc-900 shadow-xs" : "text-zinc-600 hover:text-zinc-900",
           )}
         >

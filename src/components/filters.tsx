@@ -39,10 +39,10 @@ export function SearchBox({ placeholder = "Search…", param = "q", className }:
   }, [value]);
   return (
     <div className={cn("relative w-full sm:w-64", className)}>
-      <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-zinc-400" />
-      <Input value={value} onChange={(e) => setValue(e.target.value)} placeholder={placeholder} className="pl-8 pr-8" aria-label={placeholder} />
+      <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" />
+      <Input value={value} onChange={(e) => setValue(e.target.value)} placeholder={placeholder} className="pl-9 pr-9" aria-label={placeholder} />
       {value && (
-        <button type="button" onClick={() => setValue("")} className="absolute right-2 top-2.5 text-zinc-400 hover:text-zinc-700" aria-label="Clear search">
+        <button type="button" onClick={() => setValue("")} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-zinc-400 hover:text-zinc-700" aria-label="Clear search">
           <X className="size-4" />
         </button>
       )}

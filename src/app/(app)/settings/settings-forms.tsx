@@ -1,20 +1,20 @@
 "use client";
 
-import { Copy, KeyRound, RefreshCw, UserPlus } from "lucide-react";
+import { Copy, KeyRound, LogOut, RefreshCw, UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from "@/components/ui/dialog";
-import { Field, Input, Label, Textarea } from "@/components/ui/input";
+import { Field, Input, Textarea } from "@/components/ui/input";
 import { Badge, Card, CardHeader, Notice } from "@/components/ui/misc";
 import { Select } from "@/components/ui/select";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { logout } from "@/app/actions";
 import { formatDate } from "@/lib/dates";
-import { extractMobiles, formatMobile } from "@/lib/phone";
 import {
-  changeOwnPassword, createUser, forgetSheet, resetPassword, saveCompany, saveImportDefaults, saveWhatsApp, syncTemplates, testWhatsApp, updateUser, uploadLogo,
+  changeOwnPassword, createUser, resetPassword, saveCompany, saveWhatsApp, syncTemplates, testWhatsApp, updateUser, uploadLogo,
 } from "./actions";
 
 type Company = { id: string; name: string; shortName: string; signature: string; hasLogo: boolean; logoVersion: string };
@@ -33,7 +33,6 @@ type WhatsApp = {
 };
 type Template = { id: string; name: string; language: string; category: string; status: string; vars: number; header: string; unsupported: string | null; syncedAt: Date };
 type User = { id: string; name: string; email: string; role: "ADMIN" | "STAFF"; active: boolean; createdAt: Date };
-type Imports = { dealerMode: "fill" | "overwrite" | "skip"; sheets: { key: string; mapping: Record<string, string>; companyId: string | null }[] };
 
 /** Runs a server action that returns { error? } and shows the outcome. */
 function useAction() {
@@ -51,7 +50,7 @@ function useAction() {
   return { busy, run };
 }
 
-export function SettingsTabs({ tab, me, companies, whatsapp, templates, users, imports }: { tab: string; me: string; companies: Company[]; whatsapp: WhatsApp; templates: Template[]; users: User[]; imports: Imports }) {
+export function SettingsTabs({ tab, me, companies, whatsapp, templates, users }: { tab: string; me: string; companies: Company[]; whatsapp: WhatsApp; templates: Template[]; users: User[] }) {
   const router = useRouter();
   return (
     <Tabs value={tab} onValueChange={(t) => router.replace(`/settings?tab=${t}`, { scroll: false })}>
@@ -60,7 +59,6 @@ export function SettingsTabs({ tab, me, companies, whatsapp, templates, users, i
           <TabsTrigger value="companies">Companies</TabsTrigger>
           <TabsTrigger value="whatsapp">WhatsApp</TabsTrigger>
           <TabsTrigger value="users">Users</TabsTrigger>
-          <TabsTrigger value="import">Import</TabsTrigger>
           <TabsTrigger value="account">Your account</TabsTrigger>
         </TabsList>
       </div>
@@ -76,11 +74,13 @@ export function SettingsTabs({ tab, me, companies, whatsapp, templates, users, i
       <TabsContent value="users">
         <UsersCard users={users} me={me} />
       </TabsContent>
-      <TabsContent value="import" className="grid gap-5">
-        <ImportCard imports={imports} companies={companies} />
-      </TabsContent>
-      <TabsContent value="account">
+      <TabsContent value="account" className="grid gap-5">
         <AccountSettings />
+        <div>
+          <Button variant="outline" onClick={() => logout()}>
+            <LogOut /> Sign out
+          </Button>
+        </div>
       </TabsContent>
     </Tabs>
   );
@@ -420,108 +420,6 @@ function ResetPasswordDialog({ user, onClose }: { user: User | null; onClose: ()
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
-}
-
-const FIELD_NAMES: Record<string, string> = {
-  name: "Name", mobile: "Mobile", altMobile: "Alt mobile",
-  city: "City", area: "Area", state: "State", dealerType: "Dealer type", customerType: "Customer type", companies: "Companies", categories: "Categories", optIn: "Opt-in",
-};
-
-function ImportCard({ imports, companies }: { imports: Imports; companies: Company[] }) {
-  const [modes, setModes] = useState({ dealerMode: imports.dealerMode });
-  const [sample, setSample] = useState("+91 98250-12345 / 094270 12345");
-  const { busy, run } = useAction();
-  const mobiles = extractMobiles(sample);
-  return (
-    <>
-      <Card>
-        <CardHeader title="Import defaults" description="Pre-selected in the import screens; you can still change them per import." />
-        <div className="grid gap-4 p-4 sm:grid-cols-2">
-          <Field label="Dealer import: when a mobile number already exists">
-            <Select
-              value={modes.dealerMode}
-              onValueChange={(v) => setModes({ ...modes, dealerMode: v as Imports["dealerMode"] })}
-              options={[
-                { value: "fill", label: "Only fill empty fields" },
-                { value: "overwrite", label: "Replace with the file's values" },
-                { value: "skip", label: "Leave existing dealers unchanged" },
-              ]}
-            />
-          </Field>
-        </div>
-        <div className="border-t border-zinc-100 p-4">
-          <Button onClick={() => run(() => saveImportDefaults(modes), "Import defaults saved")} disabled={busy}>
-            Save defaults
-          </Button>
-        </div>
-      </Card>
-
-      <Card>
-        <CardHeader title="Mobile number formatting" description="How imports read numbers: +91, 91 and a leading 0 are removed, spaces and dashes ignored, and only 10-digit mobiles starting with 6–9 are kept. A second number in the same cell becomes the alternate mobile; landlines are rejected." />
-        <div className="grid gap-2 p-4 sm:grid-cols-2 sm:items-end">
-          <Field label="Try a value">
-            <Input value={sample} onChange={(e) => setSample(e.target.value)} />
-          </Field>
-          <p className="pb-2 text-sm">
-            {mobiles.length ? (
-              <>
-                Mobile <b className="tabular">{formatMobile(mobiles[0])}</b>
-                {mobiles[1] && (
-                  <>
-                    , alternate <b className="tabular">{formatMobile(mobiles[1])}</b>
-                  </>
-                )}
-              </>
-            ) : (
-              <span className="text-red-700">Not a valid Indian mobile number</span>
-            )}
-          </p>
-        </div>
-      </Card>
-
-      <Card className="overflow-hidden">
-        <CardHeader title="Remembered sheets" description="Column choices saved from earlier imports, matched by sheet name. Forget one to choose its columns again." />
-        {imports.sheets.length === 0 ? (
-          <p className="p-4 text-sm text-zinc-500">Nothing remembered yet.</p>
-        ) : (
-          <Table>
-            <THead>
-              <tr>
-                <TH>Sheet</TH>
-                <TH>Columns</TH>
-                <TH className="w-24" />
-              </tr>
-            </THead>
-            <TBody>
-              {imports.sheets.map((s) => {
-                const name = s.key.slice(s.key.indexOf(":") + 1);
-                return (
-                  <TR key={s.key}>
-                    <TD>
-                      <div className="font-medium">{name}</div>
-                      <div className="text-xs text-zinc-500">
-                        Dealer import
-                      </div>
-                    </TD>
-                    <TD className="text-xs text-zinc-600">
-                      {Object.entries(s.mapping)
-                        .map(([f, h]) => `${FIELD_NAMES[f] ?? f} ← ${h}`)
-                        .join(" · ")}
-                    </TD>
-                    <TD>
-                      <Button variant="ghost" size="xs" onClick={() => run(() => forgetSheet(s.key), "Forgotten")}>
-                        Forget
-                      </Button>
-                    </TD>
-                  </TR>
-                );
-              })}
-            </TBody>
-          </Table>
-        )}
-      </Card>
-    </>
   );
 }
 

@@ -1,4 +1,4 @@
-import { Download, Upload } from "lucide-react";
+import { Upload } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { PageHeader, PageSkeleton } from "@/components/page";
@@ -6,10 +6,7 @@ import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { companiesAndCategories, dealerWhere, filtersFromParams, locationOptions, param } from "@/lib/dealer-query";
-import { getCompanyFilter } from "@/lib/settings";
-import { pluralize } from "@/lib/utils";
-import { AddDealerButton } from "./dealer-dialog";
-import { DealersTable } from "./dealers-table";
+import { DealersList } from "./dealers-list";
 
 export const metadata = { title: "Dealers" };
 
@@ -26,11 +23,12 @@ export default function DealersPage({ searchParams }: PageProps<"/dealers">) {
 async function Dealers({ searchParams }: Pick<PageProps<"/dealers">, "searchParams">) {
   await requireUser();
   const sp = await searchParams;
-  const filters = filtersFromParams(sp, await getCompanyFilter());
+  const filters = filtersFromParams(sp);
   const page = Math.max(1, Number(param(sp, "page")) || 1);
-  const where = await dealerWhere(filters);
-  const [total, dealers, { companies, categories }, cities] = await Promise.all([
+  const where = dealerWhere(filters);
+  const [total, all, dealers, { companies, categories }, cities] = await Promise.all([
     db.dealer.count({ where }),
+    db.dealer.count(),
     db.dealer.findMany({
       where,
       orderBy: { name: "asc" },
@@ -47,42 +45,21 @@ async function Dealers({ searchParams }: Pick<PageProps<"/dealers">, "searchPara
     companyIds: companies.map((c) => c.companyId),
     categoryIds: categories.map((c) => c.categoryId),
   }));
-  const exportParams = new URLSearchParams();
-  for (const [k, v] of [["q", filters.q], ["category", filters.categoryId], ["city", filters.city], ["type", filters.customerType]]) if (v) exportParams.set(k!, v);
-  const hasFilters = Boolean(filters.q || filters.companyId || filters.categoryId || filters.city || filters.customerType);
 
   return (
     <>
       <PageHeader
         title="Dealers"
-        description={`${pluralize(total, "dealer")}${hasFilters ? " match the filters" : " in total"}`}
+        description={all ? `${all.toLocaleString("en-IN")} dealers in your list.` : undefined}
         actions={
-          <>
-            <Button variant="outline" asChild>
-              <Link href="/dealers/import">
-                <Upload /> Import
-              </Link>
-            </Button>
-            <Button variant="outline" asChild>
-              <a href={`/api/dealers/export?${exportParams}`} download>
-                <Download /> Export
-              </a>
-            </Button>
-            <AddDealerButton companies={companies} categories={categories} />
-          </>
+          <Button variant="outline" asChild>
+            <Link href="/dealers/import">
+              <Upload /> Import Excel
+            </Link>
+          </Button>
         }
       />
-      <DealersTable
-        rows={rows}
-        total={total}
-        page={page}
-        pageSize={PAGE_SIZE}
-        filters={filters}
-        hasFilters={hasFilters}
-        companies={companies}
-        categories={categories}
-        cities={cities}
-      />
+      <DealersList rows={rows} total={total} page={page} pageSize={PAGE_SIZE} filters={filters} companies={companies} categories={categories} cities={cities} empty={all === 0} />
     </>
   );
 }

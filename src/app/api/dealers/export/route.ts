@@ -2,7 +2,6 @@ import * as XLSX from "xlsx";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { dealerWhere, filtersFromParams } from "@/lib/dealer-query";
-import { getCompanyFilter } from "@/lib/settings";
 
 // Header names match the import's column names, so an export can be edited and imported back.
 const HEADERS = ["Customer ID", "Dealer Name", "Alternate Mobile", "City", "Area", "State", "Dealer Type", "Customer Type", "Companies", "Product Categories", "WhatsApp Opt-in", "Opted Out"];
@@ -10,7 +9,7 @@ const HEADERS = ["Customer ID", "Dealer Name", "Alternate Mobile", "City", "Area
 export async function GET(request: Request) {
   await requireUser();
   const sp = Object.fromEntries(new URL(request.url).searchParams);
-  const where = await dealerWhere(filtersFromParams(sp, await getCompanyFilter()));
+  const where = dealerWhere(filtersFromParams(sp));
   const dealers = await db.dealer.findMany({
     where,
     orderBy: { name: "asc" },

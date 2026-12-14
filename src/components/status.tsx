@@ -34,4 +34,4 @@ export function CampaignStatus({ status }: { status: string }) {
   return <Badge tone={tone}>{label}</Badge>;
 }
 
-export const METHOD_LABEL: Record<string, string> = { MANUAL: "Manual WhatsApp", API: "WhatsApp API" };
+export const METHOD_LABEL: Record<string, string> = { MANUAL: "One by one", API: "Automatic" };

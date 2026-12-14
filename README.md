@@ -3,7 +3,7 @@
 Bulk WhatsApp messaging to dealers for **Ahmedabad Home Appliances**, **Ahmedabad Home Appliances (Clock Division)** and **VK Associates**.
 
 - **Dealers**: one record per mobile number (the Customer ID), imported from your Excel sheets and merged, never duplicated.
-- **Send Messages**: pick dealers by company, category, customer type and location, then send a message with price lists or product images.
+- **Send**: tick categories (LED, Home, Electric, Clock), pick a company and city, then send a message with price lists or product photos.
 
 Every send can go two ways:
 
@@ -90,19 +90,20 @@ Hello {{1}}, please find our latest {{2}} price list attached.
 Reply STOP to stop these messages.
 ```
 
-Fill {{1}} with *Dealer name* and {{2}} with *Fixed text…* (for example "LED Lighting"). You choose the header file from the Media Library when you send.
+Fill {{1}} with *Dealer name* and {{2}} with *Fixed text…* (for example "LED"). You choose the header file from Files when you send.
 
-**Consent**: Meta requires opt-in, so API messages only go to dealers marked *WhatsApp opt-in*. Mark them in the dealer form, with an opt-in column in the dealer import, or by selecting dealers and choosing *More → Mark as opted in*. A dealer who replies STOP (or taps a "Stop promotions" button) is marked *Opted out* and skipped by every send, manual or API, until they reply START.
+**Consent**: Meta requires opt-in, so automatic messages only go to dealers marked as agreed. Tick *Agreed to get our messages* on the dealer's profile, use an opt-in column in the dealer import, or select dealers on the Dealers page and click *Mark WhatsApp consent*. A dealer who replies STOP (or taps a "Stop promotions" button) is marked *Opted out* and skipped by every send, manual or API, until they reply START.
 
 ---
 
 ## Daily use
 
-1. *Send Messages*: set the filters, untick anyone you want to leave out, write the message, add files from the Media Library and choose the method (*WhatsApp API* sends to everyone automatically; *Manual WhatsApp* opens each chat for you to press send).
-2. Click **Review campaign**, then **Start campaign**.
-3. In manual mode, use **Download** or **Share files** first. Then for each dealer click **Open WhatsApp**, attach the files in WhatsApp (click-to-chat links cannot attach files), send, and click **Mark as sent, next**.
+1. **Send**: tick categories, choose company, city and dealer type, and open *See list* to untick anyone.
+2. Choose *Send automatically* (WhatsApp API, needs a template) or *Send one by one* (free), write the message and attach files.
+3. Click **Send to …**, check the summary, then **Send now** or **Start sending**.
+4. One by one: for each dealer click **Open WhatsApp**, attach the files in WhatsApp (click-to-chat links cannot attach files), send, and click **Mark as sent, next**.
 
-Progress, delivery ticks and failures for every campaign are on *Campaign History*.
+Progress, delivery ticks and failures for every message are on *History*.
 
 ## How imports match records
 
@@ -140,4 +141,4 @@ Stack: Next.js 16, TypeScript, Tailwind CSS, Radix UI, Lucide icons, PostgreSQL 
 - Excel files are read in the browser with SheetJS 0.18.5, the last version on npm, which has published security advisories for crafted files. Only logged-in staff can upload files. To move to the fixed version run `npm i https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz`.
 - Run a single app instance: the sending speed limit and the login-attempt limit are kept in memory per process.
 - One WhatsApp number sends for all three companies. Each message names its company and uses that company's signature.
-- The product categories (Clock, Electric with Power Strip under it, Home Appliances, LED Lighting) come from `prisma/seed.ts`. Edit that file to change them.
+- The four categories (LED, Home, Electric, Clock) are fixed. Older sheets that say "LED Lighting", "Home Appliances" or "Power Strip" are read as LED, Home and Electric.

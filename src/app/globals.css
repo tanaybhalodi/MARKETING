@@ -1,8 +1,14 @@
 @import "tailwindcss";
-@import "@fontsource-variable/inter";
+@import "@fontsource-variable/figtree";
 
+/* Dealer Desk: quiet greys, one deep WhatsApp-style green for sending, and the four category colours. */
 @theme {
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-brand: #0b7a57;
+  --color-brand-dark: #08613f;
+  --color-brand-soft: #e5f3ec;
+  --color-paper: #f5f6f4;
+  --color-line: #e2e5e1;
 }
 
 @layer base {
@@ -10,8 +16,7 @@
     -webkit-tap-highlight-color: transparent;
   }
   body {
-    @apply bg-white text-sm text-zinc-900 antialiased;
-    font-feature-settings: "cv11", "ss01";
+    @apply bg-paper text-[15px] text-zinc-900 antialiased;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {

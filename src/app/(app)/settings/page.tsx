@@ -4,7 +4,7 @@ import { PageHeader, PageSkeleton } from "@/components/page";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { param } from "@/lib/dealer-query";
-import { getSetting, getWhatsAppConfig, IMPORT_DEFAULTS } from "@/lib/settings";
+import { getWhatsAppConfig } from "@/lib/settings";
 import { templateInfo } from "@/lib/whatsapp/templates";
 import { AccountSettings, SettingsTabs } from "./settings-forms";
 
@@ -31,12 +31,11 @@ async function Settings({ searchParams }: Pick<PageProps<"/settings">, "searchPa
   const sp = await searchParams;
   const h = await headers();
   const origin = process.env.APP_URL?.replace(/\/$/, "") || `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
-  const [companies, wa, templates, users, imports] = await Promise.all([
+  const [companies, wa, templates, users] = await Promise.all([
     db.company.findMany({ orderBy: { sortOrder: "asc" } }),
     getWhatsAppConfig(),
     db.whatsAppTemplate.findMany({ orderBy: [{ status: "asc" }, { name: "asc" }] }),
     db.user.findMany({ orderBy: { createdAt: "asc" }, select: { id: true, name: true, email: true, role: true, active: true, createdAt: true } }),
-    getSetting("import", IMPORT_DEFAULTS),
   ]);
   return (
     <>
@@ -67,7 +66,6 @@ async function Settings({ searchParams }: Pick<PageProps<"/settings">, "searchPa
           return { id: t.id, name: t.name, language: t.language, category: t.category, status: t.status, vars: info.vars.length, header: info.headerFormat, unsupported: info.unsupported, syncedAt: t.syncedAt };
         })}
         users={users}
-        imports={{ dealerMode: imports.dealerMode, sheets: Object.entries(imports.sheets).filter(([key]) => key.startsWith("dealers:")).map(([key, v]) => ({ key, mapping: v.mapping, companyId: v.companyId ?? null })) }}
       />
     </>
   );

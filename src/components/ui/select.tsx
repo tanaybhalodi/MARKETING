@@ -32,7 +32,7 @@ export function Select({
   const hasEmpty = options.some((o) => o.value === "");
   return (
     <S.Root value={value === "" && hasEmpty ? EMPTY : value} onValueChange={(v) => onValueChange(v === EMPTY ? "" : v)} name={name} disabled={disabled}>
-      <S.Trigger aria-label={ariaLabel} className={cn(fieldClass, "flex h-9 items-center justify-between gap-2 text-left data-[placeholder]:text-zinc-400", className)}>
+      <S.Trigger aria-label={ariaLabel} className={cn(fieldClass, "flex h-11 items-center justify-between gap-2 text-left sm:h-10 data-[placeholder]:text-zinc-400", className)}>
         <span className="min-w-0 truncate">
           {/* Rendering the label ourselves shows it before hydration, instead of an empty box. */}
           <S.Value placeholder={placeholder}>{options.find((o) => o.value === value)?.label}</S.Value>

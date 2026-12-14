@@ -11,7 +11,8 @@ export const DialogClose = D.Close;
 
 const overlay = "fixed inset-0 z-50 bg-zinc-950/30 backdrop-blur-[1px]";
 const panel =
-  "fixed left-1/2 top-1/2 z-50 grid max-h-[92vh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-xl border border-zinc-200 bg-white p-5 shadow-xl outline-none sm:p-6";
+  // Phones: a sheet rising from the bottom, within thumb reach. Larger screens: a centred dialog.
+  "fixed inset-x-0 bottom-0 z-50 mx-auto grid max-h-[92dvh] w-full gap-4 overflow-y-auto rounded-t-2xl border border-line bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl outline-none sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:w-[calc(100vw-2rem)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:p-6";
 
 export function DialogContent({ className, children, ...props }: React.ComponentProps<typeof D.Content>) {
   return (
@@ -19,8 +20,8 @@ export function DialogContent({ className, children, ...props }: React.Component
       <D.Overlay className={overlay} />
       <D.Content className={cn(panel, "max-w-lg", className)} {...props}>
         {children}
-        <D.Close className="absolute right-4 top-4 rounded-md p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700" aria-label="Close">
-          <X className="size-4" />
+        <D.Close className="absolute right-3 top-3 rounded-lg p-2 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800" aria-label="Close">
+          <X className="size-5" />
         </D.Close>
       </D.Content>
     </D.Portal>
@@ -29,8 +30,8 @@ export function DialogContent({ className, children, ...props }: React.Component
 
 export function DialogHeader({ title, description }: { title: React.ReactNode; description?: React.ReactNode }) {
   return (
-    <div className="grid gap-1 pr-6">
-      <D.Title className="text-base font-semibold text-zinc-900">{title}</D.Title>
+    <div className="grid gap-1 pr-8">
+      <D.Title className="text-[18px] font-semibold text-zinc-900">{title}</D.Title>
       {description ? <D.Description className="text-sm text-zinc-500">{description}</D.Description> : <D.Description className="sr-only">{title}</D.Description>}
     </div>
   );
@@ -67,7 +68,7 @@ export function Confirm({
         <AD.Overlay className={overlay} />
         <AD.Content className={cn(panel, "max-w-md")}>
           <div className="grid gap-1.5">
-            <AD.Title className="text-base font-semibold text-zinc-900">{title}</AD.Title>
+            <AD.Title className="text-[18px] font-semibold text-zinc-900">{title}</AD.Title>
             <AD.Description asChild>
               <div className="text-sm text-zinc-600">{description}</div>
             </AD.Description>
@@ -119,11 +120,11 @@ export function Sheet({
         >
           <div className="flex items-start justify-between gap-4 border-b border-zinc-100 px-5 py-4">
             <div className="grid gap-0.5">
-              <D.Title className="text-base font-semibold text-zinc-900">{title}</D.Title>
+              <D.Title className="text-[18px] font-semibold text-zinc-900">{title}</D.Title>
               <D.Description className={description ? "text-sm text-zinc-500" : "sr-only"}>{description ?? title}</D.Description>
             </div>
-            <D.Close className="rounded-md p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700" aria-label="Close">
-              <X className="size-4" />
+            <D.Close className="-m-1.5 rounded-lg p-2 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800" aria-label="Close">
+              <X className="size-5" />
             </D.Close>
           </div>
           <div className="flex-1 overflow-y-auto">{children}</div>

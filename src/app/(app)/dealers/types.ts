@@ -15,11 +15,7 @@ export type DealerRow = {
 };
 
 export type CompanyRef = { id: string; name: string; shortName: string };
-export type CategoryRef = { id: string; name: string; parentId: string | null };
-
-/** Parents first, each followed by its sub-categories (Electric, Power Strip, ...). */
-export const sortCategories = <T extends CategoryRef>(cats: T[]) =>
-  cats.filter((c) => !c.parentId).flatMap((p) => [p, ...cats.filter((c) => c.parentId === p.id)]);
+export type { CategoryRef } from "@/components/category";
 
 export const CUSTOMER_TYPES = [
   { value: "EXISTING", label: "Existing dealer" },

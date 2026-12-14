@@ -2,9 +2,10 @@ import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { PageHeader, PageSkeleton, StatCard } from "@/components/page";
+import { PageHeader, PageSkeleton } from "@/components/page";
 import { CampaignStatus, METHOD_LABEL } from "@/components/status";
 import { Button } from "@/components/ui/button";
+import { CategoryTag } from "@/components/category";
 import { Badge } from "@/components/ui/misc";
 import { requireUser } from "@/lib/auth";
 import { formatDateTime } from "@/lib/dates";
@@ -62,11 +63,11 @@ async function Campaign({ params, searchParams }: Pick<PageProps<"/campaigns/[id
     <>
       <PageHeader
         title={campaign.name}
-        description={`WhatsApp campaign · ${METHOD_LABEL[campaign.method]} · created ${formatDateTime(campaign.createdAt)}${campaign.createdBy ? ` by ${campaign.createdBy}` : ""}`}
+        description={`${METHOD_LABEL[campaign.method]}, started ${formatDateTime(campaign.createdAt)}${campaign.createdBy ? ` by ${campaign.createdBy}` : ""}`}
         actions={
           <Button variant="ghost" asChild>
             <Link href="/campaigns">
-              <ChevronLeft /> Campaign history
+              <ChevronLeft /> History
             </Link>
           </Button>
         }
@@ -74,26 +75,26 @@ async function Campaign({ params, searchParams }: Pick<PageProps<"/campaigns/[id
       <div className="mb-5 flex flex-wrap items-center gap-2">
         <CampaignStatus status={campaign.status} />
         <Badge>{campaign.company?.name ?? "All companies"}</Badge>
-        {campaign.category && <Badge tone="blue">{campaign.category.name}</Badge>}
+        {campaign.category && <CategoryTag name={campaign.category.name} />}
         {campaign.template && <Badge tone="violet">Template: {campaign.template.name}</Badge>}
       </div>
-      <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+      <dl className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-4">
         {campaign.method === "MANUAL" ? (
           <>
-            <StatCard label="Recipients" value={all} />
-            <StatCard label="Marked sent" value={n("COMPLETED")} />
-            <StatCard label="Opened, not marked" value={n("OPENED")} />
-            <StatCard label="Pending" value={n("PENDING")} hint={n("SKIPPED") ? `${n("SKIPPED")} skipped` : undefined} />
+            <Figure label="Recipients" value={all} />
+            <Figure label="Marked sent" value={n("COMPLETED")} />
+            <Figure label="Opened, not marked" value={n("OPENED")} />
+            <Figure label="Pending" value={n("PENDING")} hint={n("SKIPPED") ? `${n("SKIPPED")} skipped` : undefined} />
           </>
         ) : (
           <>
-            <StatCard label="Recipients" value={all} hint={n("SKIPPED") ? `${n("SKIPPED")} skipped` : undefined} />
-            <StatCard label="Sent" value={n("SENT", "DELIVERED", "READ")} hint={n("ACCEPTED") ? `+${n("ACCEPTED")} accepted, awaiting confirmation` : undefined} />
-            <StatCard label="Delivered / read" value={`${n("DELIVERED", "READ")} / ${n("READ")}`} />
-            <StatCard label="Failed" value={n("FAILED")} hint={n("QUEUED", "SENDING") ? `${n("QUEUED", "SENDING")} still queued` : undefined} />
+            <Figure label="Recipients" value={all} hint={n("SKIPPED") ? `${n("SKIPPED")} skipped` : undefined} />
+            <Figure label="Sent" value={n("SENT", "DELIVERED", "READ")} hint={n("ACCEPTED") ? `+${n("ACCEPTED")} accepted, awaiting confirmation` : undefined} />
+            <Figure label="Delivered / read" value={`${n("DELIVERED", "READ")} / ${n("READ")}`} />
+            <Figure label="Failed" value={n("FAILED")} hint={n("QUEUED", "SENDING") ? `${n("QUEUED", "SENDING")} still queued` : undefined} />
           </>
         )}
-      </div>
+      </dl>
       {campaign.method === "MANUAL" ? (
         <ManualSender
           campaignId={campaign.id}
@@ -122,5 +123,16 @@ async function Campaign({ params, searchParams }: Pick<PageProps<"/campaigns/[id
         statuses={counts.map((c) => ({ status: c.status, count: c._count }))}
       />
     </>
+  );
+}
+
+/** One count in the row of figures at the top. */
+function Figure({ label, value, hint }: { label: string; value: React.ReactNode; hint?: string }) {
+  return (
+    <div className="bg-white px-4 py-3">
+      <dt className="text-[13px] text-zinc-500">{label}</dt>
+      <dd className="tabular text-[22px] font-semibold tracking-tight">{value}</dd>
+      {hint && <dd className="text-[12.5px] text-zinc-500">{hint}</dd>}
+    </div>
   );
 }

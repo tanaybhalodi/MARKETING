@@ -1,4 +1,3 @@
-import { nameKey } from "./names";
 
 export type FieldDef = {
   key: string;

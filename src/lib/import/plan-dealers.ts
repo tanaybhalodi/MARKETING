@@ -1,3 +1,4 @@
+import { CATEGORY_ALIASES } from "../categories";
 import { nameKey } from "../names";
 import { extractMobiles, normalizeMobile } from "../phone";
 
@@ -85,13 +86,19 @@ export function parseYesNo(v?: string): boolean | null {
   return null;
 }
 
-/** Turns "VK, AHA Clock" or "LED / Clock" into ids; a name may also be the unique start of one ("LED" -> "LED Lighting"). */
+/** Turns "VK, AHA Clock" or "LED / Clock" into ids; also accepts the start of a name, a longer form ("LED Lighting" -> "LED") or an old word ("Power Strip" -> "Electric"). */
 export function matchRefs(cell: string | undefined, refs: Ref[], unknown: Set<string>) {
   const ids: string[] = [];
   for (const token of (cell ?? "").split(/[,;/|]/).map((t) => t.trim()).filter(Boolean)) {
     const k = nameKey(token);
     const exact = refs.filter((r) => nameKey(r.name) === k || (r.shortName && nameKey(r.shortName) === k));
-    const found = exact.length === 1 ? exact : refs.filter((r) => nameKey(r.name).startsWith(k));
+    const alias = CATEGORY_ALIASES[k];
+    const found =
+      exact.length === 1
+        ? exact
+        : alias
+          ? refs.filter((r) => r.name === alias)
+          : refs.filter((r) => nameKey(r.name).startsWith(k) || (k.length > 3 && k.startsWith(nameKey(r.name))));
     if (found.length === 1) ids.push(found[0].id);
     else unknown.add(token);
   }

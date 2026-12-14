@@ -3,7 +3,6 @@
 import { Download, Eye, FileSpreadsheet, FileText, Images, MoreHorizontal, Pencil, Trash2, Upload } from "lucide-react";
 import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { CompanySwitcher } from "@/components/company-switcher";
 import { FilterSelect, SearchBox } from "@/components/filters";
 import { PageHeader } from "@/components/page";
 import { Button } from "@/components/ui/button";
@@ -14,7 +13,8 @@ import { Badge, Card, EmptyState, Notice } from "@/components/ui/misc";
 import { Select } from "@/components/ui/select";
 import { formatDate } from "@/lib/dates";
 import { cn, pluralize } from "@/lib/utils";
-import { type CategoryRef, type CompanyRef, sortCategories } from "../dealers/types";
+import { CategoryTag } from "@/components/category";
+import type { CategoryRef, CompanyRef } from "../dealers/types";
 import { deleteMedia, updateMedia, uploadMedia } from "./actions";
 
 export type MediaItem = {
@@ -32,19 +32,18 @@ export type MediaItem = {
 const kindOf = (mime: string) => (mime.startsWith("image/") ? "Image" : mime === "application/pdf" ? "PDF" : "Excel");
 const sizeText = (b: number) => (b > 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 
-export function MediaLibrary({ files, companies, categories, companyFilter, filtered }: { files: MediaItem[]; companies: CompanyRef[]; categories: CategoryRef[]; companyFilter: string; filtered: boolean }) {
+export function MediaLibrary({ files, companies, categories, filtered }: { files: MediaItem[]; companies: CompanyRef[]; categories: CategoryRef[]; filtered: boolean }) {
   const [uploading, setUploading] = useState(false);
   const [preview, setPreview] = useState<MediaItem | null>(null);
   const [editing, setEditing] = useState<MediaItem | null>(null);
-  const cats = sortCategories(categories);
   const company = (id: string | null) => companies.find((c) => c.id === id)?.shortName;
   const category = (id: string | null) => categories.find((c) => c.id === id)?.name;
 
   return (
     <>
       <PageHeader
-        title="Media Library"
-        description="Price lists, catalogues and product images to reuse in campaigns."
+        title="Files"
+        description="Price lists, catalogues and product photos. Upload once, attach to any message."
         actions={
           <Button onClick={() => setUploading(true)}>
             <Upload /> Upload files
@@ -53,8 +52,8 @@ export function MediaLibrary({ files, companies, categories, companyFilter, filt
       />
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         <SearchBox placeholder="Search files" />
-        <CompanySwitcher compact value={companyFilter} companies={companies} />
-        <FilterSelect param="category" label="All categories" options={cats.map((c) => ({ value: c.id, label: c.parentId ? `— ${c.name}` : c.name }))} />
+        <FilterSelect param="company" label="All companies" options={companies.map((c) => ({ value: c.id, label: c.name }))} />
+        <FilterSelect param="category" label="All categories" options={categories.map((c) => ({ value: c.id, label: c.name }))} />
         <FilterSelect param="type" label="All file types" options={[{ value: "image", label: "Images" }, { value: "pdf", label: "PDF" }, { value: "excel", label: "Excel / CSV" }]} />
       </div>
       {files.length === 0 ? (
@@ -92,7 +91,7 @@ export function MediaLibrary({ files, companies, categories, companyFilter, filt
                     </p>
                     <div className="mt-1.5 flex flex-wrap gap-1">
                       <Badge>{company(f.companyId) ?? "All companies"}</Badge>
-                      {f.categoryId && <Badge tone="blue">{category(f.categoryId)}</Badge>}
+                      {f.categoryId && <CategoryTag name={category(f.categoryId) ?? ""} />}
                       {image && f.size > 5 * 1024 * 1024 && <Badge tone="amber" title="WhatsApp API images must be 5 MB or less">Over 5 MB</Badge>}
                     </div>
                   </div>
@@ -104,7 +103,7 @@ export function MediaLibrary({ files, companies, categories, companyFilter, filt
         </div>
       )}
 
-      <UploadDialog open={uploading} onOpenChange={setUploading} companies={companies} categories={cats} defaultCompany={companyFilter} />
+      <UploadDialog open={uploading} onOpenChange={setUploading} companies={companies} categories={categories} defaultCompany="" />
       <Dialog open={!!preview} onOpenChange={(o) => !o && setPreview(null)}>
         <DialogContent className="max-w-4xl">
           {preview && (
@@ -123,7 +122,7 @@ export function MediaLibrary({ files, companies, categories, companyFilter, filt
           )}
         </DialogContent>
       </Dialog>
-      <EditDialog file={editing} onClose={() => setEditing(null)} companies={companies} categories={cats} />
+      <EditDialog file={editing} onClose={() => setEditing(null)} companies={companies} categories={categories} />
     </>
   );
 }
@@ -241,7 +240,7 @@ function UploadDialog({ open, onOpenChange, companies, categories, defaultCompan
             <Select value={companyId} onValueChange={setCompanyId} options={[{ value: "", label: "All companies" }, ...companies.map((c) => ({ value: c.id, label: c.name }))]} />
           </Field>
           <Field label="Product category">
-            <Select value={categoryId} onValueChange={setCategoryId} options={[{ value: "", label: "No category" }, ...categories.map((c) => ({ value: c.id, label: c.parentId ? `— ${c.name}` : c.name }))]} />
+            <Select value={categoryId} onValueChange={setCategoryId} options={[{ value: "", label: "No category" }, ...categories.map((c) => ({ value: c.id, label: c.name }))]} />
           </Field>
         </div>
         {errors.length > 0 && (
@@ -288,7 +287,7 @@ function EditForm({ file, onClose, companies, categories }: { file: MediaItem; o
           <Select value={companyId} onValueChange={setCompanyId} options={[{ value: "", label: "All companies" }, ...companies.map((c) => ({ value: c.id, label: c.name }))]} />
         </Field>
         <Field label="Product category">
-          <Select value={categoryId} onValueChange={setCategoryId} options={[{ value: "", label: "No category" }, ...categories.map((c) => ({ value: c.id, label: c.parentId ? `— ${c.name}` : c.name }))]} />
+          <Select value={categoryId} onValueChange={setCategoryId} options={[{ value: "", label: "No category" }, ...categories.map((c) => ({ value: c.id, label: c.name }))]} />
         </Field>
       </div>
       <DialogFooter>

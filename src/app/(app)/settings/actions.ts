@@ -6,7 +6,7 @@ import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
 import { hashPassword, requireAdmin, requireUser, verifyPassword } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { encryptSecret, getSetting, getWhatsAppConfig, IMPORT_DEFAULTS, saveSetting, WHATSAPP_DEFAULTS } from "@/lib/settings";
+import { encryptSecret, getSetting, getWhatsAppConfig, saveSetting, WHATSAPP_DEFAULTS } from "@/lib/settings";
 import { contentMatches, deleteFile, MEDIA_TYPES, newKey, putFile } from "@/lib/storage";
 import { listTemplates, phoneInfo, WhatsAppError } from "@/lib/whatsapp/api";
 
@@ -169,18 +169,6 @@ export async function changeOwnPassword(input: { current: string; next: string }
   return {};
 }
 
-export async function saveImportDefaults(input: { dealerMode: "fill" | "overwrite" | "skip" }) {
-  await requireAdmin();
-  const d = z.object({ dealerMode: z.enum(["fill", "overwrite", "skip"]) }).parse(input);
-  await saveSetting("import", { ...(await getSetting("import", IMPORT_DEFAULTS)), ...d });
-  refresh();
-  return {};
-}
 
-export async function forgetSheet(key: string) {
-  await requireAdmin();
-  const settings = await getSetting("import", IMPORT_DEFAULTS);
-  delete settings.sheets[key];
-  await saveSetting("import", settings);
-  refresh();
-}
+
+

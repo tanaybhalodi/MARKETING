@@ -1,6 +1,5 @@
 import "server-only";
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
-import { cookies } from "next/headers";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "./db";
 
@@ -89,8 +88,3 @@ export type ImportSettings = {
 
 export const IMPORT_DEFAULTS: ImportSettings = { dealerMode: "fill", sheets: {} };
 
-/** The global company switcher: a company id, or null for "All companies". */
-export async function getCompanyFilter() {
-  const v = (await cookies()).get("company")?.value;
-  return v && v !== "all" ? v : null;
-}

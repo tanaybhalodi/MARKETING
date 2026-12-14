@@ -19,7 +19,8 @@ import { nameKey } from "@/lib/names";
 import { formatMobile } from "@/lib/phone";
 import type { SheetPrefs } from "@/lib/settings";
 import { pluralize } from "@/lib/utils";
-import { type CategoryRef, type CompanyRef, CUSTOMER_TYPES, sortCategories } from "../types";
+import { CATEGORY_ALIASES } from "@/lib/categories";
+import { type CategoryRef, type CompanyRef, CUSTOMER_TYPES } from "../types";
 import { confirmDealerImport, type DealerPreview, previewDealerImport } from "./actions";
 
 type Settings = { customerType: "EXISTING" | "MARKET"; companyIds: string[]; categoryIds: string[]; optIn: boolean };
@@ -37,7 +38,6 @@ export function DealerImport({ companies, categories, saved, defaultMode }: { co
   const [preview, setPreview] = useState<DealerPreview | null>(null);
   const [result, setResult] = useState<Awaited<ReturnType<typeof confirmDealerImport>> | null>(null);
   const [busy, start] = useTransition();
-  const cats = sortCategories(categories);
 
   const run = (fn: () => Promise<void>) =>
     start(async () => {
@@ -79,17 +79,18 @@ export function DealerImport({ companies, categories, saved, defaultMode }: { co
           initialSettings={({ name }) => {
             const pref = saved[name];
             if (pref) return { customerType: pref.customerType ?? "EXISTING", companyIds: pref.companyIds ?? [], categoryIds: pref.categoryIds ?? [], optIn: pref.optIn ?? false };
-            const guess = categories.find((c) => nameKey(name).includes(nameKey(c.name)));
+            const key = nameKey(name);
+            const guess = categories.find((c) => key.includes(nameKey(c.name)) || Object.entries(CATEGORY_ALIASES).some(([word, cat]) => cat === c.name && key.includes(word)));
             return { customerType: "EXISTING", companyIds: [], categoryIds: guess ? [guess.id] : [], optIn: false };
           }}
           missing={(m) => [...(m.name < 0 ? ["no name column"] : []), ...(m.mobile < 0 ? ["no mobile column"] : [])]}
           settingsEditor={(s, change) => (
             <>
               <Select aria-label="Customer type" value={s.customerType} onValueChange={(v) => change({ customerType: v as Settings["customerType"] })} options={CUSTOMER_TYPES} className="w-52" />
-              <MultiSelect label="Product categories" className="w-44" value={s.categoryIds} onChange={(categoryIds) => change({ categoryIds })} options={cats.map((c) => ({ value: c.id, label: c.name, indent: !!c.parentId }))} />
+              <MultiSelect label="Categories" className="w-44" value={s.categoryIds} onChange={(categoryIds) => change({ categoryIds })} options={categories.map((c) => ({ value: c.id, label: c.name }))} />
               <MultiSelect label="Companies" className="w-44" value={s.companyIds} onChange={(companyIds) => change({ companyIds })} options={companies.map((c) => ({ value: c.id, label: c.name }))} />
               <CheckboxLabel checked={s.optIn} onCheckedChange={(on) => change({ optIn: on === true })} className="text-xs">
-                All opted in
+                All agreed to get messages
               </CheckboxLabel>
             </>
           )}
